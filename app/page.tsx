@@ -8,6 +8,7 @@ import { PageToc } from "@/components/dashboard/page-toc";
 import { StoredViewRestorer } from "@/components/dashboard/stored-view-restorer";
 import { HomeTab } from "@/components/tabs/home-tab";
 import { LogTab } from "@/components/tabs/log-tab";
+import { NutritionTab } from "@/components/tabs/nutrition-tab";
 import { TrainingTab } from "@/components/tabs/training-tab";
 import { WeightTab } from "@/components/tabs/weight-tab";
 import { getRole } from "@/lib/auth/session";
@@ -114,6 +115,7 @@ async function TabBody({ data: pending, canEdit, urlRange }: { data: Promise<Das
       {data.tab === "home" && <HomeTab data={data} urlRange={urlRange} canEdit={canEdit} />}
       {data.tab === "training" && <TrainingTab data={data} canEdit={canEdit} />}
       {data.tab === "weight" && <WeightTab data={data} canEdit={canEdit} />}
+      {data.tab === "nutrition" && <NutritionTab data={data} />}
       {data.tab === "log" && <LogTab data={data} />}
     </>
   );

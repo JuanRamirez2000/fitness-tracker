@@ -294,6 +294,33 @@ create table weekly_summaries (
   primary key (user_id, week_start)
 );
 
+-- Daily nutrition (migration 020): MacroFactor's day totals via Apple Health and an iOS Shortcut
+-- (docs/nutrition-shortcut.md). A re-sent day overwrites its row; received_at is kept.
+create table daily_nutrition (
+  user_id uuid not null references profiles(id) on delete cascade,
+  local_date date not null,
+  calories numeric(7,1) not null check (calories >= 0),
+  protein_g numeric(6,1) check (protein_g >= 0),
+  carbs_g numeric(6,1) check (carbs_g >= 0),
+  fat_g numeric(6,1) check (fat_g >= 0),
+  source text not null default 'apple_health',
+  received_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, local_date)
+);
+
+-- Nutrition targets (migration 020): each change is a row effective from that day.
+create table nutrition_targets (
+  user_id uuid not null references profiles(id) on delete cascade,
+  effective_from date not null,
+  calories numeric(7,1) not null check (calories > 0),
+  protein_g numeric(6,1) check (protein_g >= 0),
+  carbs_g numeric(6,1) check (carbs_g >= 0),
+  fat_g numeric(6,1) check (fat_g >= 0),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, effective_from)
+);
+
 -- The unofficial Garmin login session, shared by a local run and the GitHub Actions job
 -- (scripts/garmin/). Only the Python importer touches it; the app never does.
 create table garmin_token_cache (

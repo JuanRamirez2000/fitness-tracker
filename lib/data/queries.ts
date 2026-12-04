@@ -5,6 +5,14 @@ import { activityRowSchema, type Activity } from "./activities";
 import { activityDetailRowSchema, activityEffortsSchema, type ActivityDetail, type RunEfforts } from "./activity-details";
 import { injectionRowSchema, type Injection } from "./injections";
 import { isEmptyLog, moodLogRowSchema, type MoodLog, type MoodLogInput } from "./mood";
+import {
+  dailyNutritionRowSchema,
+  nutritionTargetRowSchema,
+  type DailyNutrition,
+  type NutritionDayInput,
+  type NutritionTarget,
+  type NutritionTargetInput,
+} from "./nutrition";
 import { profileSchema, type Profile, type ProfileSettings } from "./profiles";
 import {
   dailyRecoveryRowSchema,
@@ -258,3 +266,51 @@ export async function fetchTraining(userId: string, to: string): Promise<DailyTr
 
 /** The AI summary written for `tab` on `date`, if any. */
 
+
+/** Every day's nutrition, oldest first. A day with no row was never sent. Never windowed, like
+ * the mood log: one short row a day, and the longest streak looks back over all of them. */
+export async function fetchNutrition(userId: string): Promise<DailyNutrition[]> {
+  const rows = await db()`select * from daily_nutrition where user_id = ${userId} order by local_date`;
+  return rows.map((row) => dailyNutritionRowSchema.parse(row));
+}
+
+/**
+ * Writes the days the Shortcut sent, one statement for the whole batch. A day already stored is
+ * overwritten (values, source, updated_at) and keeps its received_at, so re-sending is safe.
+ */
+export async function upsertNutritionDays(userId: string, days: readonly NutritionDayInput[]): Promise<void> {
+  if (!days.length) return;
+  const rows = days.map((d) => ({
+    user_id: userId,
+    local_date: d.date,
+    calories: d.calories,
+    protein_g: d.protein_g,
+    carbs_g: d.carbs_g,
+    fat_g: d.fat_g,
+    source: d.source,
+  }));
+  const sql = db();
+  await sql`
+    insert into daily_nutrition ${sql(rows, "user_id", "local_date", "calories", "protein_g", "carbs_g", "fat_g", "source")}
+    on conflict (user_id, local_date) do update set
+      calories = excluded.calories, protein_g = excluded.protein_g, carbs_g = excluded.carbs_g,
+      fat_g = excluded.fat_g, source = excluded.source, updated_at = now()`;
+}
+
+/** Every target, oldest first: a handful of rows, each in force until the next. */
+export async function fetchNutritionTargets(userId: string): Promise<NutritionTarget[]> {
+  const rows = await db()`
+    select effective_from, calories, protein_g, carbs_g, fat_g from nutrition_targets
+    where user_id = ${userId} order by effective_from`;
+  return rows.map((row) => nutritionTargetRowSchema.parse(row));
+}
+
+/** Sets the targets from `from` on, replacing any set earlier that same day. */
+export async function saveNutritionTarget(userId: string, from: string, t: NutritionTargetInput): Promise<void> {
+  await db()`
+    insert into nutrition_targets (user_id, effective_from, calories, protein_g, carbs_g, fat_g)
+    values (${userId}, ${from}, ${t.calories}, ${t.protein_g}, ${t.carbs_g}, ${t.fat_g})
+    on conflict (user_id, effective_from) do update set
+      calories = excluded.calories, protein_g = excluded.protein_g, carbs_g = excluded.carbs_g,
+      fat_g = excluded.fat_g, updated_at = now()`;
+}

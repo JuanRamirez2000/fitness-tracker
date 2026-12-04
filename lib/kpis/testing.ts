@@ -61,6 +61,7 @@ export function testDashboardData(over: Partial<DashboardData> = {}): DashboardD
     planned: [],
     planHistory: [],
     planner: null,
+    nutrition: { days: [], targets: [] },
     steps: [],
     dateRange: { key: "week", from: TODAY, to: TODAY },
     ...over,

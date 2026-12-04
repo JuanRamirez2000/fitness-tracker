@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { saveSettings } from "@/app/actions";
+import { useEffect, useState, useTransition } from "react";
+import { currentNutritionTarget, saveNutritionTargets, saveSettings } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, TextInput, inputClass } from "@/components/ui/field";
+import { nutritionTargetInputSchema, type NutritionTarget } from "@/lib/data/nutrition";
 import { profileSettingsSchema, type Profile } from "@/lib/data/profiles";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -15,6 +16,19 @@ export function SettingsDialog({ profile }: { profile: Profile }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  // The targets in force today, read when the dialog opens: undefined while loading.
+  const [target, setTarget] = useState<NutritionTarget | null | undefined>(undefined);
+
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    currentNutritionTarget()
+      .then((t) => live && setTarget(t))
+      .catch(() => live && setTarget(null));
+    return () => {
+      live = false;
+    };
+  }, [open]);
 
   function submit(form: FormData) {
     const parsed = profileSettingsSchema.safeParse({
@@ -30,10 +44,27 @@ export function SettingsDialog({ profile }: { profile: Profile }) {
       setError(parsed.error.issues[0]?.message ?? "Check the values and try again.");
       return;
     }
+    // Targets: left blank, nothing changes; filled in, a new row from today, only when it differs.
+    const targetValues = {
+      calories: optionalNumber(form.get("target_calories")),
+      protein_g: optionalNumber(form.get("target_protein_g")),
+      carbs_g: optionalNumber(form.get("target_carbs_g")),
+      fat_g: optionalNumber(form.get("target_fat_g")),
+    };
+    const touched = Object.values(targetValues).some((v) => v !== null);
+    const targets = touched ? nutritionTargetInputSchema.safeParse(targetValues) : null;
+    if (targets && !targets.success) {
+      setError(targetValues.calories === null ? "Set a calorie target to save nutrition targets." : "Check the nutrition targets.");
+      return;
+    }
+    const changed =
+      targets?.success &&
+      (!target || (["calories", "protein_g", "carbs_g", "fat_g"] as const).some((k) => targets.data[k] !== target[k]));
     setError(null);
     startTransition(async () => {
       try {
         await saveSettings(parsed.data);
+        if (changed && targets?.success) await saveNutritionTargets(targets.data);
         setOpen(false);
       } catch {
         setError("Couldn't save settings. Try again.");
@@ -82,6 +113,23 @@ export function SettingsDialog({ profile }: { profile: Profile }) {
               <TextInput id="goal_pace_lb_per_week" name="goal_pace_lb_per_week" type="number" step="0.1" defaultValue={profile.goal_pace_lb_per_week ?? ""} />
             </Field>
           </div>
+          <fieldset key={target === undefined ? "loading" : "loaded"} disabled={target === undefined} className="flex flex-col gap-1.5">
+            <legend className="mb-1.5 text-[12px] text-muted-2">Nutrition targets, from today on</legend>
+            <div className="grid grid-cols-4 gap-3">
+              <Field label="kcal" htmlFor="target_calories">
+                <TextInput id="target_calories" name="target_calories" type="number" step="10" min="0" defaultValue={target?.calories ?? ""} />
+              </Field>
+              <Field label="Protein g" htmlFor="target_protein_g">
+                <TextInput id="target_protein_g" name="target_protein_g" type="number" step="1" min="0" defaultValue={target?.protein_g ?? ""} />
+              </Field>
+              <Field label="Carbs g" htmlFor="target_carbs_g">
+                <TextInput id="target_carbs_g" name="target_carbs_g" type="number" step="1" min="0" defaultValue={target?.carbs_g ?? ""} />
+              </Field>
+              <Field label="Fat g" htmlFor="target_fat_g">
+                <TextInput id="target_fat_g" name="target_fat_g" type="number" step="1" min="0" defaultValue={target?.fat_g ?? ""} />
+              </Field>
+            </div>
+          </fieldset>
           {error && <p role="alert" className="text-[12px] text-bad">{error}</p>}
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>

@@ -5,6 +5,8 @@ import {
   fetchBodyComposition,
   fetchInjections,
   fetchMoodLogs,
+  fetchNutrition,
+  fetchNutritionTargets,
   fetchRecovery,
   fetchRunEfforts,
   fetchSleepNights,
@@ -65,6 +67,8 @@ export function tabNeeds(tab: TabKey): {
   planner: boolean;
   /** Run best efforts: Log's records and Training's best efforts card. */
   runEfforts: boolean;
+  /** daily_nutrition and nutrition_targets: the Nutrition tab, and Log's nutrition heatmap. */
+  nutrition: boolean;
 } {
   return {
     activities: true, // every training view; run ticks on the weight trend; Log's tables
@@ -76,6 +80,7 @@ export function tabNeeds(tab: TabKey): {
     plans: tab === "home" || tab === "log",
     planner: tab === "home" || tab === "training",
     runEfforts: tab === "training" || tab === "log",
+    nutrition: tab === "nutrition" || tab === "log",
   };
 }
 
@@ -127,7 +132,7 @@ export async function loadDashboardData(
   const planBase = [shell.week < today ? shell.week : today, dateRange.from].sort()[0];
   const planFrom = addDays(planBase, -PLAN_HISTORY_BACK_DAYS);
   const home = shell.tab === "home";
-  const [weightTrend, injections, moodLogRows, activities, weighIns, allSteps, recovery, sleep, bodyComposition, trainingRows, runEfforts, planner, planned, planHistory] =
+  const [weightTrend, injections, moodLogRows, activities, weighIns, allSteps, recovery, sleep, bodyComposition, trainingRows, runEfforts, planner, planned, planHistory, nutritionDays, nutritionTargets] =
     await Promise.all([
       fetchWeightTrend(profile.id),
       fetchInjections(profile.id),
@@ -143,6 +148,8 @@ export async function loadDashboardData(
       needs.planner ? loadPlanner(profile, today) : null,
       home ? fetchPlannedWorkouts(profile.id, { from: shell.week, to: weekTo }) : [],
       needs.plans ? fetchPlannedWorkouts(profile.id, { from: planFrom, to: addDays(today, PLAN_HISTORY_AHEAD_DAYS) }) : [],
+      needs.nutrition ? fetchNutrition(profile.id) : [],
+      needs.nutrition ? fetchNutritionTargets(profile.id) : [],
     ]);
 
   return {
@@ -162,5 +169,6 @@ export async function loadDashboardData(
     planner,
     planned,
     planHistory,
+    nutrition: { days: nutritionDays, targets: nutritionTargets },
   };
 }

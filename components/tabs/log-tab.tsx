@@ -1,7 +1,7 @@
 import { ActivitiesTable } from "@/components/dashboard/activities-table";
 import { CardGrid, Cell, Section, SectionHeading, SectionHeadingRow } from "@/components/dashboard/layout";
 import { RangeControl } from "@/components/dashboard/range-control";
-import { ActivityHeatmap, RecoveryHeatmap, WeightHeatmap } from "@/components/heatmap/heatmaps";
+import { ActivityHeatmap, NutritionHeatmap, RecoveryHeatmap, WeightHeatmap } from "@/components/heatmap/heatmaps";
 import { DayTable } from "@/components/log/day-table";
 import { MonthGrid } from "@/components/log/month-grid";
 import { RecordsCard } from "@/components/progress/records-card";
@@ -43,6 +43,9 @@ export function LogTab({ data }: { data: DashboardData }) {
           </Cell>
           <Cell span={12}>
             <WeightHeatmap data={data} />
+          </Cell>
+          <Cell span={12}>
+            <NutritionHeatmap data={data} />
           </Cell>
         </CardGrid>
       </Section>

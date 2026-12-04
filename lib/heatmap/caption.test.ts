@@ -25,6 +25,7 @@ function data(over: Partial<DashboardData>): DashboardData {
     planned: [],
     planHistory: [],
     planner: null,
+    nutrition: { days: [], targets: [] },
     steps: [],
     dateRange: { key: "week", from: "2026-09-20", to: "2026-09-20" },
     ...over,

@@ -4,7 +4,19 @@ import { refresh } from "next/cache";
 import { requireOwner } from "@/lib/auth/session";
 import { profileSettingsSchema } from "@/lib/data/profiles";
 import { moodLogInputSchema } from "@/lib/data/mood";
-import { deleteWeighIn, fetchOwnerProfile, insertWeighIn, saveMoodLog, setShot, updateProfile, updateWeighIn } from "@/lib/data/queries";
+import { nutritionTargetInputSchema, type NutritionTarget } from "@/lib/data/nutrition";
+import {
+  deleteWeighIn,
+  fetchNutritionTargets,
+  fetchOwnerProfile,
+  insertWeighIn,
+  saveMoodLog,
+  saveNutritionTarget,
+  setShot,
+  updateProfile,
+  updateWeighIn,
+} from "@/lib/data/queries";
+import { targetOn } from "@/lib/nutrition/status";
 import { weighInSchema } from "@/lib/data/weigh-ins";
 import { addDays, localDateSchema } from "@/lib/dates/calendar";
 import { defaultMeasuredAt, todayIn } from "@/lib/dates/timezone";
@@ -42,6 +54,19 @@ export async function removeWeighIn(id: string): Promise<void> {
 export async function saveSettings(values: unknown): Promise<void> {
   const profile = await ownerProfile();
   await updateProfile(profile.id, profileSettingsSchema.parse(values));
+  refresh();
+}
+
+/** The nutrition targets in force today, for the Settings form (null before any are set). */
+export async function currentNutritionTarget(): Promise<NutritionTarget | null> {
+  const profile = await ownerProfile();
+  return targetOn(todayIn(profile.timezone), await fetchNutritionTargets(profile.id));
+}
+
+/** New nutrition targets from today on. Past days keep the targets they had. */
+export async function saveNutritionTargets(values: unknown): Promise<void> {
+  const profile = await ownerProfile();
+  await saveNutritionTarget(profile.id, todayIn(profile.timezone), nutritionTargetInputSchema.parse(values));
   refresh();
 }
 

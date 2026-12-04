@@ -45,6 +45,7 @@ function data(weightTrend: WeightTrendRow[]): DashboardData {
     planned: [],
     planHistory: [],
     planner: null,
+    nutrition: { days: [], targets: [] },
     steps: [],
     dateRange: { key: "week", from: TODAY, to: TODAY },
   };

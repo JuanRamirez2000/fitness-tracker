@@ -8,6 +8,7 @@ import type { DailySteps } from "@/lib/data/steps";
 import type { BodyCompositionDay, WeighIn } from "@/lib/data/weigh-ins";
 import type { Injection } from "@/lib/data/injections";
 import type { MoodLog } from "@/lib/data/mood";
+import type { DailyNutrition, NutritionTarget } from "@/lib/data/nutrition";
 import type { DailyWeight, WeightTrendRow } from "@/lib/data/weight-trend";
 import type { DayWindow, LocalDate } from "@/lib/dates/calendar";
 import type { WeightMode } from "@/lib/heatmap/weight-rules";
@@ -21,13 +22,14 @@ export type RangeKey = (typeof RANGE_KEYS)[number];
 
 /** The dashboard's tabs, in display order (`?tab=`). The first is the default
  * (docs/plan-four-tabs.md). Older keys open where their content went (LEGACY_TABS). */
-export const TAB_KEYS = ["home", "training", "weight", "log"] as const;
+export const TAB_KEYS = ["home", "training", "weight", "nutrition", "log"] as const;
 export type TabKey = (typeof TAB_KEYS)[number];
 export const DEFAULT_TAB: TabKey = "home";
 export const TAB_LABELS: Record<TabKey, string> = {
   home: "Home",
   training: "Training",
   weight: "Weight",
+  nutrition: "Nutrition",
   log: "Log",
 };
 /** Tabs that were renamed or merged away, and the tab that holds them now (old links and saved views). */
@@ -103,6 +105,9 @@ export interface DashboardData {
   /** Every daily training snapshot up to max(dateRange.to, today), oldest first:
    * unbounded at the start, for VO2 max's history. */
   training: DailyTraining[];
+  /** Every day of nutrition sent by the Shortcut, oldest first, and every target (Nutrition and
+   * Log; empty elsewhere). One short row a day, so unbounded: the longest streak reads them all. */
+  nutrition: { days: DailyNutrition[]; targets: NutritionTarget[] };
   dateRange: DateRange;
 }
 
@@ -138,7 +143,7 @@ export interface ModeContext {
   sport: SportFilter;
 }
 
-export const HEATMAP_MODE_IDS = ["weight", "steps", "training", "readiness", "sleep-score"] as const;
+export const HEATMAP_MODE_IDS = ["weight", "steps", "training", "readiness", "sleep-score", "nutrition"] as const;
 export type HeatmapModeId = (typeof HEATMAP_MODE_IDS)[number];
 
 export interface HeatmapMode {

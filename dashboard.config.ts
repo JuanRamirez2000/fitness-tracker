@@ -5,6 +5,18 @@ import { ftp } from "@/lib/kpis/ftp";
 import { hrv } from "@/lib/kpis/hrv";
 import { loadRatio } from "@/lib/kpis/load-ratio";
 import { loggingStreak } from "@/lib/kpis/logging-streak";
+import {
+  nutritionAvgCalories,
+  nutritionAvgProtein,
+  nutritionCalories,
+  nutritionCarbs,
+  nutritionFat,
+  nutritionLogged7,
+  nutritionLogged30,
+  nutritionLongestStreak,
+  nutritionProtein,
+  nutritionStreak,
+} from "@/lib/kpis/nutrition";
 import { progressToGoal } from "@/lib/kpis/progress-to-goal";
 import { race5k } from "@/lib/kpis/race-5k";
 import { race10k } from "@/lib/kpis/race-10k";
@@ -51,6 +63,17 @@ export const KPIS: KpiDefinition[] = [
   ftp,
   vo2maxCycling,
   swimHours,
+  // Nutrition
+  nutritionCalories,
+  nutritionProtein,
+  nutritionCarbs,
+  nutritionFat,
+  nutritionStreak,
+  nutritionLongestStreak,
+  nutritionLogged7,
+  nutritionLogged30,
+  nutritionAvgCalories,
+  nutritionAvgProtein,
 ];
 
 // Which KPI cards each tab shows, by id (docs/plan-four-tabs.md). A wide card (span 2) takes
@@ -63,3 +86,15 @@ export const TRAINING_KPIS: readonly string[] = ["load-ratio", "training-hours",
 
 // Weight's "Where am I today?" row: six units.
 export const WEIGHT_KPIS: readonly string[] = ["todays-weight", "seven-day-average", "weekly-rate", "progress-to-goal", "climb-gain", "logging-streak"];
+
+// Nutrition's stats strip: the latest synced day's macros against target (four units), then
+// how consistently food gets logged (six).
+export const NUTRITION_DAY_KPIS: readonly string[] = ["nutrition-calories", "nutrition-protein", "nutrition-carbs", "nutrition-fat"];
+export const NUTRITION_CONSISTENCY_KPIS: readonly string[] = [
+  "nutrition-streak",
+  "nutrition-longest-streak",
+  "nutrition-logged-7",
+  "nutrition-logged-30",
+  "nutrition-avg-calories",
+  "nutrition-avg-protein",
+];
