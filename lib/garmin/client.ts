@@ -41,10 +41,23 @@ export class GarminError extends Error {
   constructor(
     message: string,
     readonly status?: number,
+    /** What Garmin said back (body excerpt, Cloudflare ray), for the log; not shown in the UI. */
+    readonly detail?: string,
   ) {
     super(message);
     this.name = "GarminError";
   }
+}
+
+/**
+ * A one-line excerpt of a failed response: Garmin's body (its reason, when it gives one) and
+ * the Cloudflare ray ID that Garmin support can look up. Without this a 500 is just "500".
+ */
+export async function describeFailure(res: Response): Promise<string | undefined> {
+  const body = (await res.text().catch(() => "")).replace(/\s+/g, " ").trim().slice(0, 500);
+  const ray = res.headers.get("cf-ray");
+  const parts = [body && `body: ${body}`, ray && `cf-ray: ${ray}`].filter(Boolean);
+  return parts.length ? parts.join("; ") : undefined;
 }
 
 export function apiKeyFromEnv(): string {
@@ -90,7 +103,7 @@ export function parseTokenResponse(body: string): string {
   return text.replace(/^"|"$/g, "");
 }
 
-async function mintToken(key: string): Promise<CachedToken> {
+export async function mintToken(key: string): Promise<CachedToken> {
   const res = await fetch(`${BASE_URL}${TOKEN_PATH}`, {
     method: "POST",
     headers: { Authorization: `ApiKey ${key}` },
@@ -103,7 +116,9 @@ async function mintToken(key: string): Promise<CachedToken> {
       res.status,
     );
   }
-  if (!res.ok) throw new GarminError(`Garmin's token endpoint failed (${res.status}).`, res.status);
+  if (!res.ok) {
+    throw new GarminError(`Garmin's token endpoint failed (${res.status}).`, res.status, await describeFailure(res));
+  }
   const token = parseTokenResponse(await res.text());
   if (!token) throw new GarminError("Garmin's token endpoint returned an empty token.");
   const expiresAt = (jwtExpiryMs(token) ?? Date.now() + FALLBACK_LIFETIME_MS) - EXPIRY_MARGIN_MS;
@@ -131,7 +146,9 @@ export class GarminClient {
     // A cached token can be revoked early (the key was deleted and recreated): mint once more.
     if (res.status === 401) res = await send(await this.token(true));
     if (res.status === 429) throw new GarminError("Garmin rate-limited this request; try again later.", 429);
-    if (!res.ok) throw new GarminError(`Garmin ${url.pathname} failed (${res.status}).`, res.status);
+    if (!res.ok) {
+      throw new GarminError(`Garmin ${url.pathname} failed (${res.status}).`, res.status, await describeFailure(res));
+    }
     // Some endpoints answer a day with no data with an empty body rather than JSON.
     const text = await res.text();
     return (text.trim() ? JSON.parse(text) : null) as T;
