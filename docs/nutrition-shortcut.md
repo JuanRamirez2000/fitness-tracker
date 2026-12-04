@@ -33,24 +33,18 @@ Each morning the Shortcut sends **yesterday's** totals, which by then are comple
 { "date": "2026-12-02", "calories": 2140, "protein_g": 172, "carbs_g": 215, "fat_g": 68, "source": "macrofactor" }
 ```
 
-### Option A: describe it to Siri
+### Build it by hand
 
-In Shortcuts, tap **+**, choose to create it with Siri, and paste this description. Replace the two placeholders first.
-
-> Make a shortcut called "Send nutrition". Get yesterday's date range: from the start of yesterday to the start of today. Find all Health samples of Dietary Energy with a start date in that range, get each sample's value, and sum them as Calories. Do the same for Protein, Carbohydrates and Total Fat, saved as Protein, Carbs and Fat. Format the start of yesterday as yyyy-MM-dd and call it Date. If Calories has any value, send a POST request to https://<your-app>.vercel.app/api/nutrition/ingest with a JSON body: date = Date (text), calories = Calories (number), protein_g = Protein (number), carbs_g = Carbs (number), fat_g = Fat (number), source = "macrofactor" (text). Add the headers Authorization: "Bearer <your NUTRITION_INGEST_TOKEN>" and Content-Type: "application/json". Then show the response.
-
-When Siri has built it, open it and check it against Option B, especially these three things:
-- The date range covers **yesterday**, not today or the last 24 hours. A rolling 24 hours would mix two days.
-- Each type is **summed**. If you use only the first sample, you get a single meal.
-- `date` is formatted **`yyyy-MM-dd`**, for example `2026-12-02`, not "Dec 2, 2026".
-
-### Option B: build it by hand
+Shortcuts' "Describe a shortcut" builder can't do this one. It answers "Shortcuts can't find Health samples or send POST requests to URLs". Both actions do exist in the normal editor, though, so build the Shortcut there instead: tap **Edit**, or start a new Shortcut and add actions from **Search Actions**.
 
 Text in `[brackets]` is a variable: tap the field, then pick the variable from the bar above the keyboard.
 
-1. **Adjust Date** → **Subtract** `1` **day** from `[Current Date]`.
-2. **Adjust Date** → **Get Start of Day** of `[Adjusted Date]`. Rename the output to `Day start` (long-press the output → Rename).
+1. **Adjust Date** → **Subtract** `1` **day** from `[Current Date]`. Rename the output to `Yesterday`.
+2. **Adjust Date** → **Get Start of Day** of `[Yesterday]`. Rename the output to `Day start` (long-press the output → Rename).
 3. **Adjust Date** → **Add** `1` **day** to `[Day start]`. Rename the output to `Day end`.
+
+   Before going on, tap each `[Day start]` bubble → **Reveal Action**: it must jump to step 2, and `[Day end]` to step 3. Pointing at `Yesterday` instead keeps the current time of day, so the 5 AM automation would read 5 AM to 5 AM; a step that adds to its own output leaves `Day end` empty, and nothing gets sent.
+
 4. Get **Calories**, by adding these four actions in order:
    - **Find Health Samples** where **Type** is **Dietary Energy** and **Start Date** is between `[Day start]` and `[Day end]`. Leave Sort, Limit and Group By off.
    - **Get Details of Health Sample** → **Value**
@@ -103,7 +97,7 @@ Food you log for a day after that morning's run won't reach the tracker by itsel
 
 The tracker starts with the first day the Shortcut sends. To load earlier history, build a second Shortcut named **Send nutrition (backfill)**:
 
-1. Put steps 1–6 from Option B inside **Repeat** `30` times. In step 1, subtract `[Repeat Index]` days instead of 1.
+1. Put steps 1–6 from section 1 inside **Repeat** `30` times. In step 1, subtract `[Repeat Index]` days instead of 1.
 2. Inside the If, replace Get Contents of URL with a **Dictionary** holding the same six keys, followed by **Add to Variable** `Days`.
 3. After **End Repeat**, add:
    - **Dictionary** (empty)
