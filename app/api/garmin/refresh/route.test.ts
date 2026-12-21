@@ -28,6 +28,15 @@ describe("POST /api/garmin/refresh", () => {
     expect(importGarmin).toHaveBeenCalledWith({ window: { kind: "days", days: 2 } });
   });
 
+  it("imports 7 days when asked, and ignores any other window size", async () => {
+    const post = (days: unknown) =>
+      POST(new Request("http://x/api/garmin/refresh", { method: "POST", body: JSON.stringify({ days }) }));
+    await post(7);
+    expect(importGarmin).toHaveBeenLastCalledWith({ window: { kind: "days", days: 7 } });
+    await post(365);
+    expect(importGarmin).toHaveBeenLastCalledWith({ window: { kind: "days", days: 2 } });
+  });
+
   it("reports a failed import", async () => {
     importGarmin.mockRejectedValue(new Error("rate limited"));
     const res = await POST();
