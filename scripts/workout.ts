@@ -80,7 +80,7 @@ async function main() {
   try {
     const [row] = await db()`
       select id, display_name, timezone, program_start_date, goal_weight_lb, goal_pace_lb_per_week, start_weight_lb,
-             shot_weekday, hr_zone_bounds, hr_zone_bounds_cycling, workout_settings
+             hr_zone_bounds, hr_zone_bounds_cycling, workout_settings
       from profiles order by created_at limit 1`;
     if (!row) throw new Error("No profile row in this database.");
     const profile = profileSchema.parse(row);
