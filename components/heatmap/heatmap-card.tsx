@@ -3,7 +3,6 @@
 import type { ReactNode } from "react";
 import type { DashboardData, HeatmapMode, ModeContext } from "@/lib/dashboard/types";
 import { paletteFor } from "@/lib/theme/palette";
-import { cardBgFor } from "@/lib/theme/surfaces";
 import { useTheme } from "@/lib/theme/theme-context";
 import { HelpTip } from "@/components/ui/help-tip";
 import { HeatmapGrid } from "./heatmap-grid";
@@ -19,7 +18,6 @@ export function HeatmapCard({
   controls,
   help,
   ctxOverrides,
-  showShots = false,
 }: {
   data: DashboardData;
   mode: HeatmapMode;
@@ -30,7 +28,6 @@ export function HeatmapCard({
   /** What the heatmap shows, behind the "?" in its top-right corner. */
   help?: ReactNode;
   ctxOverrides?: Partial<ModeContext>;
-  showShots?: boolean;
 }) {
   const { mode: themeMode } = useTheme();
   const palette = paletteFor(themeMode);
@@ -50,10 +47,10 @@ export function HeatmapCard({
       </div>
 
       <div className="-mx-4 overflow-x-auto px-4 md:-mx-5 md:px-5">
-        <HeatmapGrid data={data} mode={mode} ctx={ctx} cardBg={cardBgFor(themeMode)} showShots={showShots} />
+        <HeatmapGrid data={data} mode={mode} ctx={ctx} />
       </div>
 
-      <HeatmapLegend title={legendTitle} items={mode.legend(ctx)} accent={palette.accent} showShots={showShots} />
+      <HeatmapLegend title={legendTitle} items={mode.legend(ctx)} />
     </div>
   );
 }

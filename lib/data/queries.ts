@@ -3,16 +3,7 @@ import { db } from "@/lib/db";
 import type { DayWindow } from "@/lib/dates/calendar";
 import { activityRowSchema, type Activity } from "./activities";
 import { activityDetailRowSchema, activityEffortsSchema, type ActivityDetail, type RunEfforts } from "./activity-details";
-import { injectionRowSchema, type Injection } from "./injections";
 import { isEmptyLog, moodLogRowSchema, type MoodLog, type MoodLogInput } from "./mood";
-import {
-  dailyNutritionRowSchema,
-  nutritionTargetRowSchema,
-  type DailyNutrition,
-  type NutritionDayInput,
-  type NutritionTarget,
-  type NutritionTargetInput,
-} from "./nutrition";
 import { profileSchema, type Profile, type ProfileSettings } from "./profiles";
 import {
   dailyRecoveryRowSchema,
@@ -33,7 +24,7 @@ import { dailyWeightRowSchema, weightTrendRowSchema, type DailyWeight, type Weig
 export async function fetchOwnerProfile(): Promise<Profile | null> {
   const [row] = await db()`
     select id, display_name, timezone, program_start_date,
-           goal_weight_lb, goal_pace_lb_per_week, start_weight_lb, shot_weekday, hr_zone_bounds, hr_zone_bounds_cycling,
+           goal_weight_lb, goal_pace_lb_per_week, start_weight_lb, hr_zone_bounds, hr_zone_bounds_cycling,
            workout_settings
     from profiles order by created_at limit 1`;
   return row ? profileSchema.parse(row) : null;
@@ -47,7 +38,7 @@ export async function fetchOwnerProfile(): Promise<Profile | null> {
 export async function fetchOwnerProfileAndFirstWeight(): Promise<{ profile: Profile; firstWeighIn: DailyWeight | null } | null> {
   const [row] = await db()`
     select p.id, p.display_name, p.timezone, p.program_start_date, p.goal_weight_lb, p.goal_pace_lb_per_week,
-           p.start_weight_lb, p.shot_weekday, p.hr_zone_bounds, p.hr_zone_bounds_cycling, p.workout_settings,
+           p.start_weight_lb, p.hr_zone_bounds, p.hr_zone_bounds_cycling, p.workout_settings,
            fw.local_date as first_local_date, fw.weight_lb as first_weight_lb
     from profiles p
     left join lateral (
@@ -102,23 +93,6 @@ export async function deleteWeighIn(userId: string, id: string): Promise<void> {
 export async function fetchWeightTrend(userId: string): Promise<WeightTrendRow[]> {
   const rows = await db()`select * from weight_trend where user_id = ${userId} order by local_date`;
   return rows.map((row) => weightTrendRowSchema.parse(row));
-}
-
-/** Every shot, oldest first. About one a week, so never windowed: matching a shot to the
- * schedule needs to see shots just outside any window too. */
-export async function fetchInjections(userId: string): Promise<Injection[]> {
-  const rows = await db()`select * from injections where user_id = ${userId} order by local_date`;
-  return rows.map((row) => injectionRowSchema.parse(row));
-}
-
-/** Marks `localDate` as a shot day, or clears it. At most one shot per day. */
-export async function setShot(userId: string, localDate: string, taken: boolean): Promise<void> {
-  if (taken) {
-    await db()`insert into injections (user_id, local_date) values (${userId}, ${localDate})
-               on conflict (user_id, local_date) do nothing`;
-  } else {
-    await db()`delete from injections where user_id = ${userId} and local_date = ${localDate}`;
-  }
 }
 
 /** Every mood log, oldest first. One short row a day, so never windowed: the Daily feel chart,
@@ -265,52 +239,3 @@ export async function fetchTraining(userId: string, to: string): Promise<DailyTr
 }
 
 /** The AI summary written for `tab` on `date`, if any. */
-
-
-/** Every day's nutrition, oldest first. A day with no row was never sent. Never windowed, like
- * the mood log: one short row a day, and the longest streak looks back over all of them. */
-export async function fetchNutrition(userId: string): Promise<DailyNutrition[]> {
-  const rows = await db()`select * from daily_nutrition where user_id = ${userId} order by local_date`;
-  return rows.map((row) => dailyNutritionRowSchema.parse(row));
-}
-
-/**
- * Writes the days the Shortcut sent, one statement for the whole batch. A day already stored is
- * overwritten (values, source, updated_at) and keeps its received_at, so re-sending is safe.
- */
-export async function upsertNutritionDays(userId: string, days: readonly NutritionDayInput[]): Promise<void> {
-  if (!days.length) return;
-  const rows = days.map((d) => ({
-    user_id: userId,
-    local_date: d.date,
-    calories: d.calories,
-    protein_g: d.protein_g,
-    carbs_g: d.carbs_g,
-    fat_g: d.fat_g,
-    source: d.source,
-  }));
-  const sql = db();
-  await sql`
-    insert into daily_nutrition ${sql(rows, "user_id", "local_date", "calories", "protein_g", "carbs_g", "fat_g", "source")}
-    on conflict (user_id, local_date) do update set
-      calories = excluded.calories, protein_g = excluded.protein_g, carbs_g = excluded.carbs_g,
-      fat_g = excluded.fat_g, source = excluded.source, updated_at = now()`;
-}
-
-/** Every target, oldest first: a handful of rows, each in force until the next. */
-export async function fetchNutritionTargets(userId: string): Promise<NutritionTarget[]> {
-  const rows = await db()`
-    select effective_from, calories, protein_g, carbs_g, fat_g from nutrition_targets
-    where user_id = ${userId} order by effective_from`;
-  return rows.map((row) => nutritionTargetRowSchema.parse(row));
-}
-
-/** Sets the targets from `from` on, replacing any set earlier that same day. */
-export async function saveNutritionTarget(userId: string, from: string, t: NutritionTargetInput): Promise<void> {
-  await db()`
-    insert into nutrition_targets (user_id, effective_from, calories, protein_g, carbs_g, fat_g)
-    values (${userId}, ${from}, ${t.calories}, ${t.protein_g}, ${t.carbs_g}, ${t.fat_g})
-    on conflict (user_id, effective_from) do update set
-      calories = excluded.calories, protein_g = excluded.protein_g, carbs_g = excluded.carbs_g,
-      fat_g = excluded.fat_g, updated_at = now()`;
-}

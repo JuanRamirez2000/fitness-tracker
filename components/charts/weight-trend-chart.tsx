@@ -5,29 +5,23 @@ import { AreaClosed, LinePath } from "@visx/shape";
 import type { DashboardData } from "@/lib/dashboard/types";
 import { buildWeightTrend, type WeightTrendChartData, type WeightTrendPoint } from "@/lib/charts/weight-trend";
 import { dayStartUtcMs } from "@/lib/dates/calendar";
-import type { ShotStarState } from "@/lib/shots/match";
 import { fmtPointTitle } from "@/lib/dates/format";
 import { ChartCard, type ChartLegendItem } from "./chart-card";
 import { ChartHover, type HoverPoint } from "./chart-hover";
 import { Swatch } from "./parts";
 
 /** The card's "?" explanation. */
-const HELP = "Dots are each weigh-in; the line is the 7-day average, which smooths out day-to-day water swings and is the number to watch. The dashed line is where your planned pace would put you; stars mark shots and ticks mark days you rode or ran.";
+const HELP = "Dots are each weigh-in; the line is the 7-day average, which smooths out day-to-day water swings and is the number to watch. The dashed line is where your planned pace would put you; ticks mark days you rode or ran.";
 
 const WIDTH = 900;
 const HEIGHT = 200;
-const MARGIN = { top: 8, right: 8, bottom: 34, left: 34 };
-
-const STAR_GLYPH: Record<ShotStarState, string> = { taken: "★", scheduled: "☆", missed: "☆" };
-// Matches the heatmap's own star conventions (components/heatmap/heatmap-cell.tsx): taken is
-// fully opaque, scheduled and missed are hollow, missed reads more muted than upcoming.
-const STAR_OPACITY: Record<ShotStarState, number> = { taken: 1, scheduled: 0.85, missed: 0.55 };
+const MARGIN = { top: 8, right: 8, bottom: 24, left: 34 };
 
 /**
  * The flagship chart (frame 2A "Charts"): raw daily dots, a 7-day-average line and area, a
  * goal line, a real pace line (from the account's own goal_pace_lb_per_week — the design
  * mockup hardcodes 1 lb/week, which this deliberately does not reproduce), a program-start
- * marker, and a row of shot stars. No brush/zoom: the page's own RangeControl already changes
+ * marker. No brush/zoom: the page's own RangeControl already changes
  * the window, and the design's brush was never wired to any interaction of its own.
  */
 export function WeightTrendChart({ data }: { data: DashboardData }) {
@@ -48,7 +42,6 @@ export function WeightTrendChart({ data }: { data: DashboardData }) {
     ...(chart.paceLine ? [{ label: "plan pace", swatch: Swatch.dashed("border-muted-2") }] : []),
     ...(goalInDomain(chart) ? [{ label: `goal ${chart.goal}`, swatch: Swatch.dashed("border-good") }] : []),
     ...(chart.workoutDays.length > 0 ? [{ label: "ride or run", swatch: glyph("▎", "text-good") }] : []),
-    { label: "Zepbound shot", swatch: glyph("★", "text-accent") },
     ...(chart.programStartMs !== null ? [{ label: "program start", swatch: Swatch.dashed("border-border-strong") }] : []),
   ];
 
@@ -84,8 +77,7 @@ function WeightTrendPlot({ chart }: { chart: WeightTrendChartData }) {
   const clipId = `plot-${useId().replace(/:/g, "")}`;
 
   // Hover: each weigh-in day's reading, its 7-day average, where the plan put you that day, and
-  // whether it was a shot day or a ride or run day.
-  const starBy = new Map(chart.stars.map((s) => [s.dateMs, s.state]));
+  // whether it was a ride or run day.
   const workoutDays = new Map(chart.workoutDays.map((d) => [d.dateMs, d.label]));
   const pace = chart.paceLine;
   const planAt = (ms: number) =>
@@ -94,7 +86,6 @@ function WeightTrendPlot({ chart }: { chart: WeightTrendChartData }) {
       : null;
   const points: HoverPoint[] = chart.points.map((p) => {
     const plan = planAt(p.dateMs);
-    const star = starBy.get(p.dateMs);
     return {
       at: (MARGIN.left + xOf(p)) / WIDTH,
       title: fmtPointTitle(p.local_date),
@@ -105,7 +96,6 @@ function WeightTrendPlot({ chart }: { chart: WeightTrendChartData }) {
           ? [{ label: "Plan pace", value: `${plan.toFixed(1)} lb`, swatch: { shape: "dashed" as const, className: "border-muted-2" }, muted: true }]
           : []),
         ...(chart.goal !== null ? [{ label: "Goal", value: `${chart.goal} lb`, swatch: { shape: "dashed" as const, className: "border-good" }, muted: true }] : []),
-        ...(star ? [{ label: "Shot", value: star === "taken" ? "taken" : star }] : []),
         ...(workoutDays.has(p.dateMs) ? [{ label: "Trained", value: workoutDays.get(p.dateMs)! }] : []),
       ],
       marks: [
@@ -209,23 +199,10 @@ function WeightTrendPlot({ chart }: { chart: WeightTrendChartData }) {
           />
         ))}
 
-        {chart.stars.map((s) => (
-          <text
-            key={s.dateMs}
-            x={x(s.dateMs)}
-            y={plotHeight + 16}
-            textAnchor="middle"
-            opacity={STAR_OPACITY[s.state]}
-            className={`text-[11px] ${s.state === "missed" ? "fill-muted-2" : "fill-accent"}`}
-          >
-            {STAR_GLYPH[s.state]}
-          </text>
-        ))}
-
-        <text x={0} y={plotHeight + 28} className="fill-muted-2 font-mono text-[9.5px]">
+        <text x={0} y={plotHeight + 18} className="fill-muted-2 font-mono text-[9.5px]">
           {chart.fromLabel}
         </text>
-        <text x={plotWidth} y={plotHeight + 28} textAnchor="end" className="fill-muted-2 font-mono text-[9.5px]">
+        <text x={plotWidth} y={plotHeight + 18} textAnchor="end" className="fill-muted-2 font-mono text-[9.5px]">
           {chart.toLabel}
         </text>
       </Group>

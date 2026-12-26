@@ -5,7 +5,6 @@ import type { DashboardData, HeatmapMode, ModeContext } from "@/lib/dashboard/ty
 import { diffDays } from "@/lib/dates/calendar";
 import { monthLabels } from "@/lib/heatmap/month-labels";
 import { HEATMAP_WEEKS } from "@/lib/heatmap/window";
-import { matchShots } from "@/lib/shots/match";
 import { HeatmapCell } from "./heatmap-cell";
 
 const DAY_LABELS = ["", "Mon", "", "Wed", "", "Fri", ""];
@@ -23,32 +22,14 @@ export function HeatmapGrid({
   data,
   mode,
   ctx,
-  cardBg,
-  showShots = false,
 }: {
   data: DashboardData;
   mode: HeatmapMode;
   ctx: ModeContext;
-  /** The active theme's real --card hex, for a star's contrast on a cell with no fill. */
-  cardBg: string;
-  /** Draws the shot stars (the weight heatmap's, not the steps one's). */
-  showShots?: boolean;
 }) {
   const [hovered, setHovered] = useState<string | null>(null);
 
   const cells = useMemo(() => mode.toCells(data, ctx), [data, mode, ctx]);
-
-  const starsByDate = useMemo(() => {
-    if (!showShots) return new Map();
-    const stars = matchShots({
-      programStart: data.programStart,
-      shotWeekday: data.profile.shot_weekday,
-      injectionDates: data.injections.map((i) => i.local_date),
-      today: data.today,
-      through: data.heatmap.window.to,
-    });
-    return new Map(stars.map((s) => [s.date, s] as const));
-  }, [data, showShots]);
 
   const months = useMemo(() => monthLabels(data.heatmap.window), [data.heatmap.window]);
 
@@ -89,11 +70,9 @@ export function HeatmapGrid({
           <div key={cell.date} style={{ gridRow: (i % 7) + 2, gridColumn: Math.floor(i / 7) + 2 }}>
             <HeatmapCell
               cell={cell}
-              star={starsByDate.get(cell.date)}
               accent={ctx.palette.accent}
               isToday={cell.date === data.today}
               isProgramStart={cell.date === data.programStart}
-              cardBg={cardBg}
               onHover={setHovered}
             />
           </div>

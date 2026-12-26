@@ -11,7 +11,6 @@ function data(over: Partial<DashboardData>): DashboardData {
     programStart: "2026-09-17",
     firstWeighIn: null,
     weightTrend: [],
-    injections: [],
     moodLogs: [],
     activities: [],
     heatmap: { window: { from: "2026-09-13", to: "2027-09-18" }, steps: [] },
@@ -25,7 +24,6 @@ function data(over: Partial<DashboardData>): DashboardData {
     planned: [],
     planHistory: [],
     planner: null,
-    nutrition: { days: [], targets: [] },
     steps: [],
     dateRange: { key: "week", from: "2026-09-20", to: "2026-09-20" },
     ...over,
@@ -38,19 +36,15 @@ describe("heatmapStats", () => {
     expect(heatmapStats(data({})).elapsed).toBe(4);
   });
 
-  it("counts weigh-ins and shots inside the heatmap window only", () => {
+  it("counts weigh-ins inside the heatmap window only", () => {
     const stats = heatmapStats(
       data({
         weightTrend: [
           { user_id: "u", local_date: "2026-09-17", weight_lb: 232, avg7_lb: 232, n7: 1, raw_delta_lb: null, avg7_delta_lb: null },
           { user_id: "u", local_date: "2025-01-01", weight_lb: 232, avg7_lb: 232, n7: 1, raw_delta_lb: null, avg7_delta_lb: null },
         ],
-        injections: [
-          { id: "1", user_id: "u", local_date: "2026-09-18", dose_mg: null, notes: null, created_at: "" },
-        ],
       }),
     );
     expect(stats.weighIns).toBe(1);
-    expect(stats.shots).toBe(1);
   });
 });

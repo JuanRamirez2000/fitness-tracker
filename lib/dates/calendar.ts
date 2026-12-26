@@ -63,7 +63,7 @@ export function diffDays(later: LocalDate, earlier: LocalDate): number {
   return Math.round((dayStartUtcMs(later) - dayStartUtcMs(earlier)) / DAY_MS);
 }
 
-/** 0 = Sunday ... 6 = Saturday, matching profiles.shot_weekday. */
+/** 0 = Sunday ... 6 = Saturday. */
 export function weekdayOf(date: LocalDate): number {
   return new Date(dayStartUtcMs(date)).getUTCDay();
 }
