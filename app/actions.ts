@@ -14,7 +14,7 @@ import {
   updateWeighIn,
 } from "@/lib/data/queries";
 import { weighInSchema } from "@/lib/data/weigh-ins";
-import { addDays } from "@/lib/dates/calendar";
+import { addDays, localDateSchema } from "@/lib/dates/calendar";
 import { defaultMeasuredAt, todayIn } from "@/lib/dates/timezone";
 import { z } from "zod";
 import { dispatchPush, type DispatchResult } from "@/lib/workouts/dispatch";
@@ -130,6 +130,18 @@ export async function setFeature(key: unknown, on: unknown): Promise<void> {
   const profile = await ownerProfile();
   const features = { ...profile.workout_settings.features, [z.enum(FEATURE_KEYS).parse(key)]: z.boolean().parse(on) };
   await updateWorkoutSettings(profile.id, { features });
+  refresh();
+}
+
+/** Logs, or takes back, a lift done today or in the past week. */
+export async function setLiftDay(date: unknown, done: unknown): Promise<void> {
+  const profile = await ownerProfile();
+  const day = localDateSchema.parse(date);
+  const today = todayIn(profile.timezone);
+  if (day > today || day < addDays(today, -7)) throw new Error("That day can't be logged.");
+  const others = profile.workout_settings.lift_days.filter((d) => d !== day);
+  const lift_days = z.boolean().parse(done) ? [...others, day].sort() : others;
+  await updateWorkoutSettings(profile.id, { lift_days });
   refresh();
 }
 

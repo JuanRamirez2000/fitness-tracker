@@ -137,7 +137,7 @@ export function TrainingTab({ data, canEdit }: { data: DashboardData; canEdit: b
           <SectionHeading n={n("lift")}>Lifting: am I keeping my strength?</SectionHeading>
           <CardGrid>
             <Cell span={12}>
-              <LiftCard activities={data.activities} today={data.today} />
+              <LiftCard activities={data.activities} logged={data.profile.workout_settings.lift_days} today={data.today} />
             </Cell>
           </CardGrid>
         </Section>

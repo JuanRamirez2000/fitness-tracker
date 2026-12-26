@@ -24,7 +24,8 @@ zones, running dynamics and an AI note.
 
 **Show** switches (owner only) turn Run, Swim, Bike, Lift, Weight and Recovery on or off; an off
 one hides its cards and suggestions everywhere (lib/features.ts). The Grand Teton half has its
-own goal card while Run is on.
+own goal card while Run is on. Home's **Week plan and score** card fits 2 lifts and 2 swims
+around the running plan, sets a training-time target from recent weeks and logs lifts by hand.
 
 ## Stack
 
