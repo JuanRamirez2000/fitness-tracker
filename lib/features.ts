@@ -5,14 +5,13 @@ import { z } from "zod";
  * numbers and workout suggestions; its data is still imported and kept. Saved in
  * profiles.workout_settings.features, so every device shows the same. Pure, unit-tested.
  */
-export const FEATURE_KEYS = ["run", "swim", "ride", "lift", "weight", "recovery"] as const;
+export const FEATURE_KEYS = ["run", "swim", "ride", "weight", "recovery"] as const;
 export type FeatureKey = (typeof FEATURE_KEYS)[number];
 
 export const FEATURE_LABELS: Record<FeatureKey, string> = {
   run: "Run",
   swim: "Swim",
   ride: "Bike",
-  lift: "Lift",
   weight: "Weight",
   recovery: "Recovery",
 };
@@ -21,7 +20,6 @@ export const featuresSchema = z.object({
   run: z.boolean().default(true),
   swim: z.boolean().default(true),
   ride: z.boolean().default(false),
-  lift: z.boolean().default(true),
   weight: z.boolean().default(true),
   recovery: z.boolean().default(true),
 });

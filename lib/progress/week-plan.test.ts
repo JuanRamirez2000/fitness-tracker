@@ -3,7 +3,7 @@ import type { PlannedWorkout } from "@/lib/data/planned";
 import { testDashboardData, testProfile, testRun } from "@/lib/kpis/testing";
 import { parseWorkoutSettings } from "@/lib/workouts/settings";
 import { progressWeek } from "./week";
-import { hoursTarget, liftDays, weekScore } from "./week-plan";
+import { hoursTarget, weekScore } from "./week-plan";
 
 const MONDAY = "2026-12-28";
 const profile = (settings: Record<string, unknown> = {}) => testProfile({ workout_settings: parseWorkoutSettings(settings) });
@@ -23,31 +23,23 @@ const score = (over: Parameters<typeof testDashboardData>[0] = {}, today = MONDA
   weekScore(testDashboardData({ today, profile: profile(), planHistory: PLAN, ...over }), progressWeek(MONDAY, today), today);
 
 describe("weekScore", () => {
-  it("puts lifts away from the day before a key run and off the long run", () => {
+  it("fits swims on the chosen days and counts the planned runs", () => {
     const s = score();
-    expect(s.suggested.lift).toEqual(["2026-12-30", "2027-01-01"]);
     expect(s.suggested.swim).toEqual(["2026-12-30", "2027-01-03"]);
-    expect(s.next).toBe("Next to add: lift Wed.");
+    expect(s.next).toBe("Next to add: swim Wed.");
     expect(s.rows.find((r) => r.key === "run")!.value).toBe("0 / 4");
   });
 
-  it("counts watch and hand-logged lifts once each", () => {
-    expect(liftDays([{ activity_type: "strength_training", local_date: MONDAY }], [MONDAY, "2026-12-29"]).size).toBe(2);
-    const s = score({ profile: profile({ lift_days: [MONDAY] }) });
-    expect(s.rows.find((r) => r.key === "lift")).toMatchObject({ value: "1 / 2", sub: "Mon" });
-    expect(s.suggested.lift).toHaveLength(1);
-  });
-
   it("drops the rows and suggestions of switched-off features", () => {
-    const s = score({ profile: profile({ features: { lift: false, swim: false } }) });
+    const s = score({ profile: profile({ features: { swim: false } }) });
     expect(s.rows.map((r) => r.key)).toEqual(["hours", "run"]);
-    expect(s.suggested).toEqual({ lift: [], swim: [] });
+    expect(s.suggested).toEqual({ swim: [] });
   });
 
   it("gives a past week its score only", () => {
     const s = score({}, "2027-01-06");
     expect(s.next).toBeNull();
-    expect(s.suggested).toEqual({ lift: [], swim: [] });
+    expect(s.suggested).toEqual({ swim: [] });
   });
 });
 

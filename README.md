@@ -22,10 +22,10 @@ header drives the week cards; each tab's charts sit under its own range control.
 Clicking any activity opens it in a modal: route outline, HR / pace / power graphs, splits,
 zones, running dynamics and an AI note.
 
-**Show** switches (owner only) turn Run, Swim, Bike, Lift, Weight and Recovery on or off; an off
+**Show** switches in Settings (owner only) turn Run, Swim, Bike, Weight and Recovery on or off; an off
 one hides its cards and suggestions everywhere (lib/features.ts). The Grand Teton half has its
-own goal card while Run is on. Home's **Week plan and score** card fits 2 lifts and 2 swims
-around the running plan, sets a training-time target from recent weeks and logs lifts by hand.
+own goal card while Run is on. Home's **Week plan and score** card fits 2 swims into the
+week and sets a training-time target from recent weeks.
 
 ## Stack
 

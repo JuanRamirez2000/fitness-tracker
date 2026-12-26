@@ -15,7 +15,7 @@ import { PhoneHeaderMenu } from "./dashboard/header-menu";
 /**
  * The sticky header: brand, the week picker every tab shares and the owner actions, then the
  * tab row. Below lg it's two rows (docs/plan-home-and-header.md): the name, a compact week
- * picker, Log feel and a ⋯ menu holding Refresh, Settings, the theme and Lock; then the tabs.
+ * picker, Log feel, Settings and a ⋯ menu holding Refresh, the theme and Lock; then the tabs.
  */
 export function AppHeader({
   data,
@@ -64,8 +64,13 @@ export function AppHeader({
               </Link>
             )}
           </div>
+          {canEdit && (
+            <div className="lg:hidden">
+              <SettingsDialog profile={data.profile} compact />
+            </div>
+          )}
           <div className="lg:hidden">
-            <PhoneHeaderMenu profile={data.profile} canEdit={canEdit} />
+            <PhoneHeaderMenu canEdit={canEdit} />
           </div>
         </div>
       </div>

@@ -14,7 +14,6 @@ import { RangeControl } from "@/components/dashboard/range-control";
 import { SportSwitch } from "@/components/dashboard/sport-switch";
 import { IntensityCard } from "@/components/progress/intensity-card";
 import { WeekPlanner } from "@/components/workouts/week-planner";
-import { LiftCard } from "@/components/progress/lift-card";
 import { RaceGoalCard } from "@/components/running/race-goal-card";
 import { SportBadge } from "@/components/ui/sport-badge";
 import { TRAINING_KPIS } from "@/dashboard.config";
@@ -38,7 +37,7 @@ export function TrainingTab({ data, canEdit }: { data: DashboardData; canEdit: b
   const { features } = data.profile.workout_settings;
   const goal = features.run ? raceGoal(data) : null;
   // The per-sport sections are numbered in the order they show, after the two that always do.
-  const shown = (["run", "ride", "swim", "lift"] as const).filter((f) => features[f]);
+  const shown = (["run", "ride", "swim"] as const).filter((f) => features[f]);
   const n = (f: (typeof shown)[number]) => String(shown.indexOf(f) + 3).padStart(2, "0");
   const share = (render: (d: DashboardData) => ReactNode) => <Shared data={data} sports={sports} render={render} />;
 
@@ -129,17 +128,6 @@ export function TrainingTab({ data, canEdit }: { data: DashboardData; canEdit: b
           <div className="rounded-xl border border-dashed border-border-strong px-4 py-3 text-[12.5px] text-muted-2 md:px-6">
             Swim charts (pace per 100 yards, SWOLF, stroke rate) come once a few swims have synced. Until then your swims count in the load and volume charts above.
           </div>
-        </Section>
-      )}
-
-      {features.lift && (
-        <Section id="lifting">
-          <SectionHeading n={n("lift")}>Lifting: am I keeping my strength?</SectionHeading>
-          <CardGrid>
-            <Cell span={12}>
-              <LiftCard activities={data.activities} logged={data.profile.workout_settings.lift_days} today={data.today} />
-            </Cell>
-          </CardGrid>
         </Section>
       )}
     </>

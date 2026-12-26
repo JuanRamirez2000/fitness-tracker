@@ -3,7 +3,7 @@ import { featuresSchema, visibleKpis } from "./features";
 
 describe("features", () => {
   it("has the bike off and everything else on by default", () => {
-    expect(featuresSchema.parse({})).toEqual({ run: true, swim: true, ride: false, lift: true, weight: true, recovery: true });
+    expect(featuresSchema.parse({})).toEqual({ run: true, swim: true, ride: false, weight: true, recovery: true });
   });
 
   it("hides a card when any feature it needs is off", () => {
