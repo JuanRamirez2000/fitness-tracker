@@ -4,12 +4,14 @@ import { useState, useTransition } from "react";
 import { saveSettings } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { FeatureToggles } from "./feature-toggles";
 import { Field, TextInput } from "@/components/ui/field";
 import { profileSettingsSchema, type Profile } from "@/lib/data/profiles";
 
 const optionalNumber = (v: FormDataEntryValue | null) => (v === null || v === "" ? null : Number(v));
 
-export function SettingsDialog({ profile }: { profile: Profile }) {
+/** The Settings button and its dialog. `compact` is the phone header's: the icon alone. */
+export function SettingsDialog({ profile, compact = false }: { profile: Profile; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -39,8 +41,14 @@ export function SettingsDialog({ profile }: { profile: Profile }) {
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="text-[12px] text-muted-2 hover:text-ink">
-        Settings
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label="Settings"
+        className={`flex h-[32px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-accent text-[12.5px] font-medium text-bg ${compact ? "w-[32px]" : "px-3.5"}`}
+      >
+        <GearIcon />
+        {!compact && "Settings"}
       </button>
       <Dialog open={open} onClose={() => setOpen(false)} labelledBy="settings-title" className="w-[min(420px,calc(100vw-32px))]">
         <form
@@ -51,6 +59,8 @@ export function SettingsDialog({ profile }: { profile: Profile }) {
           }}
         >
           <h2 id="settings-title" className="font-serif text-[18px]">Settings</h2>
+          <FeatureToggles features={profile.workout_settings.features} />
+          <span className="border-t border-divider pt-4 font-mono text-[10px] uppercase tracking-[0.12em] text-muted-2">Goals and profile</span>
           <Field label="Name" htmlFor="display_name">
             <TextInput id="display_name" name="display_name" defaultValue={profile.display_name} required />
           </Field>
@@ -79,5 +89,14 @@ export function SettingsDialog({ profile }: { profile: Profile }) {
         </form>
       </Dialog>
     </>
+  );
+}
+
+function GearIcon() {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+    </svg>
   );
 }

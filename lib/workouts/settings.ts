@@ -44,8 +44,6 @@ export const workoutSettingsSchema = z.object({
   weekly_hours_max: z.number().min(1).max(30).default(10),
   /** Which parts of the dashboard are switched on (lib/features.ts). */
   features: featuresSchema.prefault({}),
-  /** Days with a lift logged by hand (lifts not recorded on the watch). */
-  lift_days: z.array(localDateSchema).default([]),
 });
 
 export type WorkoutSettings = z.infer<typeof workoutSettingsSchema>;

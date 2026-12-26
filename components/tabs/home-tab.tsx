@@ -12,7 +12,7 @@ import { RaceGoalCard } from "@/components/running/race-goal-card";
 import { RampNotice } from "@/components/progress/ramp-notice";
 import { RecoveryCard } from "@/components/progress/recovery-card";
 import { TodayHero } from "@/components/today/today-hero";
-import { WeekPlanCard, type LiftToggle } from "@/components/progress/week-plan-card";
+import { WeekPlanCard } from "@/components/progress/week-plan-card";
 import { WeekPlanner } from "@/components/workouts/week-planner";
 import { HOME_KPIS } from "@/dashboard.config";
 import { homeTiles } from "@/lib/dashboard/week-so-far";
@@ -43,14 +43,6 @@ export function HomeTab({ data, urlRange, canEdit }: { data: DashboardData; urlR
   const ramp = week.current && features.run ? runRamp(data.activities, data.today) : null;
   const goal = features.run ? raceGoal(data) : null;
   const score = weekScore(data, week, data.today);
-  const logged = data.profile.workout_settings.lift_days;
-  const liftToggles: LiftToggle[] =
-    canEdit && features.lift && week.current
-      ? [
-          { date: data.today, label: "today", logged: logged.includes(data.today) },
-          { date: addDays(data.today, -1), label: "yesterday", logged: logged.includes(addDays(data.today, -1)) },
-        ]
-      : [];
   const trendData: DashboardData = { ...data, dateRange: { key: "custom", from: addDays(week.sunday, -7 * TREND_WEEKS + 1), to: week.sunday } };
   const weightHref = `/?${tabToSearchParams("weight", urlRange, data.week < mondayOf(data.today) ? data.week : null)}`;
   return (
@@ -61,7 +53,7 @@ export function HomeTab({ data, urlRange, canEdit }: { data: DashboardData; urlR
       </section>
 
       <section id="week-plan" aria-label="Week plan and score" className="scroll-mt-28">
-        <WeekPlanCard score={score} subtitle={`${fmtDate(week.monday)} – ${fmtDate(week.sunday)}`} toggles={liftToggles} />
+        <WeekPlanCard score={score} subtitle={`${fmtDate(week.monday)} – ${fmtDate(week.sunday)}`} />
       </section>
 
       <Section id="today">

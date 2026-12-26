@@ -6,15 +6,11 @@ import { toPlannedSession } from "@/lib/workouts/session";
 import type { ProgressWeek } from "./week";
 
 /**
- * The week's plan and scorecard: what's done against what's aimed for, where the lifts and swims
- * fit around the running plan, a training-time target built from recent weeks, and one thing to
+ * The week's plan and scorecard: what's done against what's aimed for, where the swims fit, a training-time target built from recent weeks, and one thing to
  * do next. Pure, unit-tested (week-plan.test.ts).
  */
 
-export const LIFTS_PER_WEEK = 2;
 export const SWIMS_PER_WEEK = 2;
-/** A lift logged by hand counts this long toward training time. */
-export const LOGGED_LIFT_HOURS = 0.75;
 /** A night at least this long counts, and a week averaging under SHORT_SLEEP_H holds the ramp. */
 export const SLEEP_GOAL_H = 7;
 const SHORT_SLEEP_H = 6;
@@ -24,11 +20,9 @@ const MIN_TARGET_H = 3;
 /** Weekly loss inside this range is on track; past the top is too fast. */
 const LOSS_MIN_LB = 0.5;
 const LOSS_MAX_LB = 2;
-/** A planned run this long is the long run: no lifting on it. */
-const LONG_RUN_S = 60 * 60;
 
 export interface ScoreRow {
-  key: "hours" | "run" | "lift" | "swim" | "sleep" | "weight";
+  key: "hours" | "run" | "swim" | "sleep" | "weight";
   label: string;
   value: string;
   sub: string;
@@ -38,7 +32,7 @@ export interface ScoreRow {
 export interface WeekScore {
   rows: ScoreRow[];
   /** Days still open this week for what's left, current week only. */
-  suggested: { lift: LocalDate[]; swim: LocalDate[] };
+  suggested: { swim: LocalDate[] };
   /** One instruction, current week only. */
   next: string | null;
 }
@@ -51,17 +45,9 @@ export const weekdayShort = (date: LocalDate) => WEEKDAY[weekdayOf(date)];
 const between = (date: LocalDate, from: LocalDate, to: LocalDate) => date >= from && date <= to;
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
-/** The days with a lift: recorded on the watch, or logged by hand. */
-export function liftDays(activities: readonly { activity_type: string; local_date: LocalDate }[], logged: readonly LocalDate[]): Set<LocalDate> {
-  return new Set([...activities.filter((a) => a.activity_type.includes("strength")).map((a) => a.local_date), ...logged]);
-}
-
 function hoursBetween(data: Input, from: LocalDate, to: LocalDate): number {
   const acts = data.activities.filter((a) => between(a.local_date, from, to));
-  const recorded = acts.reduce((s, a) => s + (a.moving_duration_s ?? a.duration_s), 0) / 3600;
-  const onWatch = liftDays(acts, []);
-  const byHand = data.profile.workout_settings.lift_days.filter((d) => between(d, from, to) && !onWatch.has(d));
-  return recorded + byHand.length * LOGGED_LIFT_HOURS;
+  return acts.reduce((s, a) => s + (a.moving_duration_s ?? a.duration_s), 0) / 3600;
 }
 
 function averageSleepH(data: Input, from: LocalDate, to: LocalDate): number | null {
@@ -119,9 +105,6 @@ export function weekScore(data: Input, week: ProgressWeek, today: LocalDate): We
     else rows.push({ key: "run", label: "Runs", value: String(runs), sub: "no run plan this week", tone: "neutral" });
   }
 
-  const lifted = liftDays(data.activities, settings.lift_days);
-  const lifts = [...lifted].filter(inWeek).sort();
-  if (features.lift) count("lift", "Lifts", lifts.length, LIFTS_PER_WEEK, lifts.map(weekdayShort).join(", ") || "none yet");
   const swims = [...new Set(done("swim").map((a) => a.local_date))].sort();
   if (features.swim) count("swim", "Swims", swims.length, SWIMS_PER_WEEK, swims.map(weekdayShort).join(", ") || "none yet");
 
@@ -155,21 +138,10 @@ export function weekScore(data: Input, week: ProgressWeek, today: LocalDate): We
     }
   }
 
-  const suggested: WeekScore["suggested"] = { lift: [], swim: [] };
+  const suggested: WeekScore["suggested"] = { swim: [] };
   if (!current) return { rows, suggested, next: null };
 
   const open = Array.from({ length: diffDays(week.sunday, today) + 1 }, (_, i) => addDays(today, i));
-  const all = sessions.map(toPlannedSession);
-  const on = (date: LocalDate) => all.filter((s) => s.local_date === date);
-  const isLong = (date: LocalDate) =>
-    on(date).some((s) => sessionSport(s) === "run" && ((s.duration_s ?? 0) >= LONG_RUN_S || /long/i.test(s.name ?? "")));
-  const isKey = (date: LocalDate) => on(date).some((s) => s.key_workout);
-  if (features.lift) {
-    // Legs stay fresh for the next day's key session; a hard day is a good day to lift on.
-    const days = open.filter((d) => !lifted.has(d) && !isLong(d) && !isKey(addDays(d, 1)));
-    days.sort((a, b) => Number(isKey(b)) - Number(isKey(a)) || a.localeCompare(b));
-    suggested.lift = spread(days, LIFTS_PER_WEEK - lifts.length, lifts);
-  }
   if (features.swim) {
     const days = open.filter((d) => !swims.includes(d));
     const preferred = (d: LocalDate) => Number(settings.swim_days.includes(weekdayOf(d)));
@@ -179,18 +151,13 @@ export function weekScore(data: Input, week: ProgressWeek, today: LocalDate): We
 
   const name = (d: LocalDate) => (d === today ? "today" : weekdayShort(d));
   const lastWeekSleep = features.recovery ? averageSleepH(data, addDays(today, -6), today) : null;
-  const what = [
-    suggested.lift[0] && { date: suggested.lift[0], text: "lift" },
-    suggested.swim[0] && { date: suggested.swim[0], text: "swim" },
-  ].filter((x): x is { date: LocalDate; text: string } => Boolean(x));
-  what.sort((a, b) => a.date.localeCompare(b.date));
   const next =
     lastWeekSleep !== null && lastWeekSleep < SHORT_SLEEP_H
       ? `Sleep first: you're averaging ${round1(lastWeekSleep)} h. Get to bed earlier and add nothing extra.`
       : lost !== null && lost > LOSS_MAX_LB
         ? "You're losing weight too fast to train well. Eat more around your runs."
-        : what.length
-          ? `Next to add: ${what[0].text} ${name(what[0].date)}.`
+        : suggested.swim.length
+          ? `Next to add: swim ${name(suggested.swim[0])}.`
           : "Nothing left to add this week. Stick to the run plan.";
   return { rows, suggested, next };
 }

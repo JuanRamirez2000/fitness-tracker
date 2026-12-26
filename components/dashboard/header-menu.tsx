@@ -3,22 +3,15 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { signOut } from "@/lib/auth/actions";
-import type { Profile } from "@/lib/data/profiles";
 import { ThemeToggle } from "../theme-toggle";
 import { GarminRefreshButton } from "./garmin-refresh-button";
-import { SettingsDialog } from "./settings-dialog";
 
 /** The phone header's menu with its contents: what the lg header shows in a row. */
-export function PhoneHeaderMenu({ profile, canEdit }: { profile: Profile; canEdit: boolean }) {
+export function PhoneHeaderMenu({ canEdit }: { canEdit: boolean }) {
   const [busy, setBusy] = useState(false);
   return (
     <HeaderMenu busy={busy}>
       {canEdit && <GarminRefreshButton onBusyChange={setBusy} stacked />}
-      {canEdit && (
-        <MenuRow label="Goals and profile">
-          <SettingsDialog profile={profile} />
-        </MenuRow>
-      )}
       <MenuRow label="Theme">
         <ThemeToggle />
       </MenuRow>
@@ -40,10 +33,9 @@ export function PhoneHeaderMenu({ profile, canEdit }: { profile: Profile; canEdi
 }
 
 /**
- * The phone header's ⋯ menu (below lg): Refresh, Settings, the theme and Lock or Edit, which sit
+ * The phone header's ⋯ menu (below lg): Refresh, the theme and Lock or Edit, which sit
  * in a row of their own from lg up. The panel stays mounted while closed (only hidden), so a
- * dialog opened from it (Settings) and a Refresh still running keep their state. Clicks inside the
- * panel, the Settings dialog included, don't close it; a click anywhere else or Escape does.
+ * Refresh still running keeps its state. Clicks inside the panel don't close it; a click anywhere else or Escape does.
  */
 export function HeaderMenu({ children, busy = false }: { children: ReactNode; busy?: boolean }) {
   const [open, setOpen] = useState(false);
