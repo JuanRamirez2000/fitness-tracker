@@ -170,7 +170,7 @@ const orNull = <T>(value: T | null | undefined): T | null => value ?? null;
 export function buildWeighInRows(entries: RawWeighIn[], warn: (msg: string) => void = () => {}): WeighInRow[] {
   const rows: WeighInRow[] = [];
   for (const e of entries) {
-    if (e.samplePk == null || !e.calendarDate || e.timestampGMT == null || e.weight == null) continue;
+    if (!e.calendarDate || e.timestampGMT == null || e.weight == null) continue;
     const weightLb = Math.round((e.weight / GRAMS_PER_LB) * 10) / 10;
     if (weightLb < 50 || weightLb > 800) {
       warn(`skipping an out-of-range weigh-in (${weightLb} lb on ${e.calendarDate})`);
@@ -180,7 +180,8 @@ export function buildWeighInRows(entries: RawWeighIn[], warn: (msg: string) => v
       measured_at: new Date(e.timestampGMT).toISOString(),
       local_date: e.calendarDate,
       weight_lb: weightLb,
-      external_id: String(e.samplePk),
+      // Garmin stopped sending samplePk in Dec 2026; the weigh-in's own timestamp stands in.
+      external_id: String(e.samplePk ?? e.timestampGMT),
       body_fat_pct: e.bodyFat ? round1(e.bodyFat) : null,
       muscle_mass_lb: e.muscleMass ? round2(e.muscleMass / GRAMS_PER_LB) : null,
       bone_mass_lb: e.boneMass ? round2(e.boneMass / GRAMS_PER_LB) : null,
@@ -188,6 +189,15 @@ export function buildWeighInRows(entries: RawWeighIn[], warn: (msg: string) => v
     });
   }
   return rows;
+}
+
+/**
+ * Gives a weigh-in that's already stored (same instant) its stored external_id, so a change in
+ * what Garmin sends as the ID updates that row instead of adding a second one.
+ */
+export function keepStoredWeighInIds(rows: WeighInRow[], stored: { measured_at: string; external_id: string }[]): WeighInRow[] {
+  const ids = new Map(stored.map((s) => [Date.parse(s.measured_at), s.external_id]));
+  return rows.map((r) => ({ ...r, external_id: ids.get(Date.parse(r.measured_at)) ?? r.external_id }));
 }
 
 export function buildStepsRows(days: RawStepsDay[]): StepsRow[] {

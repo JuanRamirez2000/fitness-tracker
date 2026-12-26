@@ -155,9 +155,9 @@ export class GarminClient {
   }
 
   /**
-   * Every weigh-in in the window. `weight/range?includeAll=true` is used rather than
-   * `weight/all` because only it carries samplePk, the per-weigh-in ID that existing rows
-   * are keyed on (weigh_ins.external_id).
+   * Every weigh-in in the window. `weight/range?includeAll=true` returns each one, not just
+   * a day's latest. It used to carry samplePk, the ID older rows are keyed on; see
+   * buildWeighInRows.
    */
   async weighIns(start: string, end: string): Promise<RawWeighIn[]> {
     const body = await this.get<{ dailyWeightSummaries?: { allWeightMetrics?: RawWeighIn[] }[] }>(

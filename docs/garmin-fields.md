@@ -85,7 +85,8 @@ The rest from `usersummary/daily`, one call per day:
 ### Body composition (columns on `weigh_ins`)
 
 From `weight/range?includeAll=true`, already called by the weigh-in import. Each entry of
-`dailyWeightSummaries[].allWeightMetrics[]`; `samplePk` is the existing `external_id`.
+`dailyWeightSummaries[].allWeightMetrics[]`; `samplePk` was the `external_id`.
+  Since Dec 2026 the response omits it (and `sourceType`), so new rows use `timestampGMT`.
 
 | Field | JSON path | Unit |
 | --- | --- | --- |
