@@ -6,9 +6,7 @@ import type { DailyTraining } from "@/lib/data/training";
 import type { Profile } from "@/lib/data/profiles";
 import type { DailySteps } from "@/lib/data/steps";
 import type { BodyCompositionDay, WeighIn } from "@/lib/data/weigh-ins";
-import type { Injection } from "@/lib/data/injections";
 import type { MoodLog } from "@/lib/data/mood";
-import type { DailyNutrition, NutritionTarget } from "@/lib/data/nutrition";
 import type { DailyWeight, WeightTrendRow } from "@/lib/data/weight-trend";
 import type { DayWindow, LocalDate } from "@/lib/dates/calendar";
 import type { WeightMode } from "@/lib/heatmap/weight-rules";
@@ -22,18 +20,17 @@ export type RangeKey = (typeof RANGE_KEYS)[number];
 
 /** The dashboard's tabs, in display order (`?tab=`). The first is the default
  * (docs/plan-four-tabs.md). Older keys open where their content went (LEGACY_TABS). */
-export const TAB_KEYS = ["home", "training", "weight", "nutrition", "log"] as const;
+export const TAB_KEYS = ["home", "training", "weight", "log"] as const;
 export type TabKey = (typeof TAB_KEYS)[number];
 export const DEFAULT_TAB: TabKey = "home";
 export const TAB_LABELS: Record<TabKey, string> = {
   home: "Home",
   training: "Training",
   weight: "Weight",
-  nutrition: "Nutrition",
   log: "Log",
 };
 /** Tabs that were renamed or merged away, and the tab that holds them now (old links and saved views). */
-export const LEGACY_TABS: Record<string, TabKey> = { today: "home", progress: "home", recovery: "home" };
+export const LEGACY_TABS: Record<string, TabKey> = { today: "home", progress: "home", recovery: "home", nutrition: "home" };
 
 /** `?tab=` or a saved tab -> a tab, or null when it's none (old keys map to where they went). */
 export function toTabKey(value: string | null | undefined): TabKey | null {
@@ -68,9 +65,6 @@ export interface DashboardData {
    * seed the logging streak and weekly rate. Weigh-in counts are small at this app's scale.
    */
   weightTrend: WeightTrendRow[];
-  /** Every shot, unbounded for the same reason: matchShots needs to see shots outside a
-   * window to place a late or early star correctly at its edge. */
-  injections: Injection[];
   /** Every mood log, oldest first, on every tab: one short row a day, read by the mood card
    * and chart and the sick/injured markers on the recovery and training charts. */
   moodLogs: MoodLog[];
@@ -105,9 +99,6 @@ export interface DashboardData {
   /** Every daily training snapshot up to max(dateRange.to, today), oldest first:
    * unbounded at the start, for VO2 max's history. */
   training: DailyTraining[];
-  /** Every day of nutrition sent by the Shortcut, oldest first, and every target (Nutrition and
-   * Log; empty elsewhere). One short row a day, so unbounded: the longest streak reads them all. */
-  nutrition: { days: DailyNutrition[]; targets: NutritionTarget[] };
   dateRange: DateRange;
 }
 
@@ -143,7 +134,7 @@ export interface ModeContext {
   sport: SportFilter;
 }
 
-export const HEATMAP_MODE_IDS = ["weight", "steps", "training", "readiness", "sleep-score", "nutrition"] as const;
+export const HEATMAP_MODE_IDS = ["weight", "steps", "training", "readiness", "sleep-score"] as const;
 export type HeatmapModeId = (typeof HEATMAP_MODE_IDS)[number];
 
 export interface HeatmapMode {
@@ -204,7 +195,7 @@ export interface KpiDefinition {
   /** What the sparkline's band is, for its hover ("normal range"). */
   bandLabel?: string;
   visual?: "sparkline" | "progress" | "none";
-  /** PURE, unit-tested. null = the empty state ("Set a goal", no shot ever logged, etc). */
+  /** PURE, unit-tested. null = the empty state ("Set a goal", etc). */
   compute(data: DashboardData): KpiValue | null;
   format(value: KpiValue): { primary: string; delta?: string; tone?: KpiTone };
   /**

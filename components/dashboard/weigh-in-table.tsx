@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition, type ReactNode } from "react";
-import { removeWeighIn, saveWeighIn, toggleShot } from "@/app/actions";
+import { removeWeighIn, saveWeighIn } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { weighInSchema } from "@/lib/data/weigh-ins";
 import { fmtDate } from "@/lib/dates/format";
@@ -35,21 +35,20 @@ function HeatCell({ heat, children }: { heat: HeatValue | undefined; children: R
 }
 
 /** Weigh-ins in the selected range, newest first, shaded like the heatmap so trends read at a
- * glance. The owner can add, edit and delete, and toggle the day's shot; the public view just
+ * glance. The owner can add, edit and delete; the public view just
  * sees the rows. Every change goes through a server action, which refreshes the whole page's
  * data, so the cards, heatmap and charts update along with the table. */
 export function WeighInTable({
   data,
   canEdit,
 }: {
-  data: Pick<DashboardData, "weighIns" | "weightTrend" | "injections" | "steps" | "today">;
+  data: Pick<DashboardData, "weighIns" | "weightTrend" | "steps" | "today">;
   canEdit: boolean;
 }) {
   const { weighIns: rows, today } = data;
   const { mode } = useTheme();
   const heat = useMemo(() => dayHeat(data.weightTrend, paletteFor(mode)), [data.weightTrend, mode]);
   const stepsByDay = useMemo(() => new Map(data.steps.map((s) => [s.local_date, s.steps] as const)), [data.steps]);
-  const shotDays = useMemo(() => new Set(data.injections.map((i) => i.local_date)), [data.injections]);
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -76,11 +75,7 @@ export function WeighInTable({
       setError(`Enter a date and a weight between 50 and 800 lb.`);
       return false;
     }
-    const withShot = !id && form.get("shot") === "on";
-    run(async () => {
-      await saveWeighIn(parsed.data, id);
-      if (withShot) await toggleShot(parsed.data.local_date, true);
-    }, () => setEditingId(null));
+    run(() => saveWeighIn(parsed.data, id), () => setEditingId(null));
     return true;
   }
 
@@ -104,10 +99,6 @@ export function WeighInTable({
         >
           <input name="local_date" type="date" defaultValue={today} max={today} required className={cellInput} />
           <input name="weight_lb" type="number" step="0.1" min={50} max={800} placeholder="Weight (lb)" required className={`${cellInput} w-32`} />
-          <label className="flex items-center gap-1.5 text-[12px] text-muted-2">
-            <input name="shot" type="checkbox" className="accent-[var(--accent)]" />
-            Shot ★
-          </label>
           <Button type="submit" disabled={pending}>
             Add
           </Button>
@@ -119,7 +110,7 @@ export function WeighInTable({
         <table className="w-full border-collapse text-left">
           <thead>
             <tr className="border-b border-divider">
-              {["Date", "Weight", "Change", "7-day avg", "Steps", "Shot", "Source"].map((h) => (
+              {["Date", "Weight", "Change", "7-day avg", "Steps", "Source"].map((h) => (
                 <th key={h} className={`${cellPad} font-mono text-[9.5px] uppercase tracking-[0.08em] text-muted-2`}>
                   {h}
                 </th>
@@ -130,18 +121,17 @@ export function WeighInTable({
           <tbody>
             {rows.length === 0 && (
               <tr>
-                <td colSpan={8} className="px-4 py-6 text-center text-[12px] text-muted-2">
+                <td colSpan={7} className="px-4 py-6 text-center text-[12px] text-muted-2">
                   Nothing logged in this range yet.
                 </td>
               </tr>
             )}
             {shown.map((row) => {
               const day = heat.get(row.local_date);
-              const shot = shotDays.has(row.local_date);
               const steps = stepsByDay.get(row.local_date);
               return editingId === row.id ? (
                 <tr key={row.id} className="border-b border-divider/60">
-                  <td colSpan={8} className="px-4 py-2 md:px-6">
+                  <td colSpan={7} className="px-4 py-2 md:px-6">
                     <form
                       className="flex flex-wrap items-center gap-2"
                       onSubmit={(e) => {
@@ -174,21 +164,6 @@ export function WeighInTable({
                   <HeatCell heat={day?.avg7}>{day ? day.avg7.avg7Lb.toFixed(1) : "—"}</HeatCell>
                   <td className={`${cellPad} text-right text-[12.5px] tabular-nums ${steps !== undefined && steps >= STEPS_GOAL ? "text-accent" : "text-muted-2"}`}>
                     {steps === undefined ? "—" : steps.toLocaleString("en-US")}
-                  </td>
-                  <td className={`${cellPad} text-[13px]`}>
-                    {canEdit ? (
-                      <button
-                        type="button"
-                        disabled={pending}
-                        onClick={() => run(() => toggleShot(row.local_date, !shot))}
-                        aria-label={shot ? `Remove the ${fmtDate(row.local_date)} shot` : `Log a shot on ${fmtDate(row.local_date)}`}
-                        className={shot ? "text-accent" : "text-muted-3 opacity-40 hover:opacity-100"}
-                      >
-                        {shot ? "★" : "☆"}
-                      </button>
-                    ) : (
-                      shot && <span className="text-accent">★</span>
-                    )}
                   </td>
                   <td className={`${cellPad} text-[12px] capitalize text-muted-2`}>{row.source}</td>
                   {canEdit && (

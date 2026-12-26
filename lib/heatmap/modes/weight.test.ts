@@ -31,7 +31,6 @@ function data(weightTrend: WeightTrendRow[]): DashboardData {
     programStart: PROGRAM_START,
     firstWeighIn: null,
     weightTrend,
-    injections: [],
     moodLogs: [],
     activities: [],
     heatmap: { window: { from: WINDOW_FROM, to: "2027-09-18" }, steps: [] },
@@ -45,7 +44,6 @@ function data(weightTrend: WeightTrendRow[]): DashboardData {
     planned: [],
     planHistory: [],
     planner: null,
-    nutrition: { days: [], targets: [] },
     steps: [],
     dateRange: { key: "week", from: TODAY, to: TODAY },
   };

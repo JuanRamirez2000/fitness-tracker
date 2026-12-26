@@ -79,7 +79,7 @@ describe("diffDays", () => {
 });
 
 describe("weekdays", () => {
-  it("numbers Sunday as 0 like profiles.shot_weekday", () => {
+  it("numbers Sunday as 0 (0 = Sunday)", () => {
     expect(weekdayOf("2026-09-20")).toBe(0);
     expect(weekdayOf("2026-09-17")).toBe(4);
   });

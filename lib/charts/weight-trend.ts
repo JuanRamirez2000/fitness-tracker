@@ -2,7 +2,6 @@ import type { DashboardData } from "@/lib/dashboard/types";
 import { dayStartUtcMs, diffDays } from "@/lib/dates/calendar";
 import { runsIn } from "@/lib/running/runs";
 import { sportOf } from "@/lib/sport";
-import { matchShots, type ShotStarState } from "@/lib/shots/match";
 
 /** A range has to span this many days before the goal line's own vertical position is worth
  * stretching the y-domain for — otherwise a week or month view would squash the whole chart
@@ -15,11 +14,6 @@ export interface WeightTrendPoint {
   local_date: string;
   weight: number;
   avg7: number;
-}
-
-export interface WeightTrendStar {
-  dateMs: number;
-  state: ShotStarState;
 }
 
 export interface WeightTrendLinePoint {
@@ -39,7 +33,6 @@ export interface WeightTrendChartData {
   paceLine: { start: WeightTrendLinePoint; end: WeightTrendLinePoint } | null;
   /** null when program start falls outside the visible range, so nothing is drawn off-chart. */
   programStartMs: number | null;
-  stars: WeightTrendStar[];
   /** Each day in range with a ride or a run, as day-start ms, for the tick marks, with what it was ("Ride", "Run", "Ride + run"). */
   workoutDays: { dateMs: number; label: string }[];
   /** The program's start weight (profile override, else the first weigh-in), for the
@@ -80,16 +73,6 @@ export function buildWeightTrend(data: DashboardData): WeightTrendChartData | nu
   const programStartMs = dayStartUtcMs(data.programStart);
   const inRange = programStartMs >= dayStartUtcMs(from) && programStartMs <= dayStartUtcMs(to);
 
-  const stars = matchShots({
-    programStart: data.programStart,
-    shotWeekday: data.profile.shot_weekday,
-    injectionDates: data.injections.map((i) => i.local_date),
-    today: data.today,
-    through: to,
-  })
-    .filter((s) => s.date >= from && s.date <= to)
-    .map((s) => ({ dateMs: dayStartUtcMs(s.date), state: s.state }));
-
   const sportsByDay = new Map<string, Set<string>>();
   for (const a of runsIn(data.activities, data.dateRange)) {
     const sport = sportOf(a.activity_type);
@@ -107,7 +90,6 @@ export function buildWeightTrend(data: DashboardData): WeightTrendChartData | nu
     goal,
     paceLine,
     programStartMs: inRange ? programStartMs : null,
-    stars,
     workoutDays,
     startWeight: data.profile.start_weight_lb ?? data.firstWeighIn?.weight_lb ?? null,
     goalBelowAvg: goal !== null && (goal < yMin || goal > yMax) ? points[points.length - 1].avg7 - goal : null,

@@ -8,15 +8,13 @@ import { READINESS_MODE, SLEEP_SCORE_MODE } from "@/lib/heatmap/modes/recovery";
 import { TRAINING_MODE, TRAINING_SCALE } from "@/lib/heatmap/modes/training";
 import { countOf, SPORT_NOUN } from "@/lib/sport";
 import { STEPS_MODE } from "@/lib/heatmap/modes/steps";
-import { NUTRITION_MODE } from "@/lib/heatmap/modes/nutrition";
-import { nutritionStats } from "@/lib/nutrition/status";
 import { WEIGHT_MODE } from "@/lib/heatmap/modes/weight";
 import type { WeightMode } from "@/lib/heatmap/weight-rules";
 import { HeatmapCard } from "./heatmap-card";
 
 /** The cards' "?" explanations. */
 const WEIGHT_HELP =
-  "Every day of the program as a square, colored by how your weight moved: the 7-day average by default, or each raw weigh-in. Stars mark shots. Hover a day for its numbers.";
+  "Every day of the program as a square, colored by how your weight moved: the 7-day average by default, or each raw weigh-in. Hover a day for its numbers.";
 const ACTIVITY_HELP =
   "Every day of the program as a square: steps (brighter is closer to 10,000), or your training under the sport picked above (miles ridden or run, or minutes for both). Hover a day for its numbers; the bar underneath shows how far into the year you are.";
 const RECOVERY_HELP =
@@ -38,13 +36,12 @@ export function WeightHeatmap({ data }: { data: DashboardData }) {
       mode={WEIGHT_MODE}
       title="Weight changes by day"
       help={WEIGHT_HELP}
-      caption={`Day ${stats.elapsed} · ${stats.weighIns} weigh-ins · ${stats.shots} shots`}
+      caption={`Day ${stats.elapsed} · ${stats.weighIns} weigh-ins`}
       legendTitle="Weight"
       controls={
         <Segmented aria-label="Weight cell coloring" options={WEIGHT_SUB_MODES} value={weightSubMode} onChange={setWeightSubMode} />
       }
       ctxOverrides={{ weightSubMode }}
-      showShots
     />
   );
 }
@@ -120,16 +117,4 @@ export function RecoveryHeatmap({ data }: { data: DashboardData }) {
       controls={<Segmented aria-label="Recovery calendar" options={RECOVERY_MODES} value={recoveryMode} onChange={setRecoveryMode} />}
     />
   );
-}
-
-const NUTRITION_HELP =
-  "Every day as a square, by whether your food made it from MacroFactor into the tracker: blue when logged, amber when logged but under 65% of your calorie target (a forgotten meal, most likely), red when nothing was logged. Days before the first sync, and today (sent tomorrow morning), stay dark. Hover a day for its calories and macros against target.";
-
-/** The nutrition logging calendar (Nutrition and Log): tracked, partial or missed, day by day. */
-export function NutritionHeatmap({ data }: { data: DashboardData }) {
-  const s = nutritionStats(data.nutrition.days, data.nutrition.targets, data.today);
-  const caption = s.since
-    ? `${s.last30.logged} of 30 days logged${s.last30.partial ? ` · ${s.last30.partial} partial` : ""} · streak ${s.currentStreak}`
-    : "Nothing synced yet: run the Shortcut once";
-  return <HeatmapCard data={data} mode={NUTRITION_MODE} title="Food logging" help={NUTRITION_HELP} caption={caption} legendTitle="Logged" />;
 }

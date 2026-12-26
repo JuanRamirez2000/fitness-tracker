@@ -15,7 +15,7 @@ header drives the week cards; each tab's charts sit under its own range control.
 - **Training**: the next 7 days; key numbers beside easy vs hard (8 weeks); training load and
   volume; Running, Cycling and a swimming placeholder until January 2027.
 - **Weight**: trend, then projection and weekly loss; the key numbers (7-day average, rate
-  against plan, progress to goal); the weigh-in calendar and log, with Zepbound shots.
+  against plan, progress to goal); the weigh-in calendar and log.
 - **Log**: a month grid, the year heatmaps (the recovery calendar among them), every day's
   numbers, every activity and every record.
 
@@ -52,7 +52,7 @@ npm run dev                  # terminal 2: http://localhost:3000
 
 ### Database
 
-`db/schema.sql` is the whole schema: `profiles` (one row, the owner), weigh-ins, shots, steps,
+`db/schema.sql` is the whole schema: `profiles` (one row, the owner), weigh-ins, steps,
 activities (with their detail, best efforts and AI notes), daily recovery, sleep and training
 rows, planned workouts, mood logs, the AI activity notes (and the old daily and weekly summaries), the Garmin login cache, and
 two views (`daily_weight`, `weight_trend`) that do the per-day and 7-day-average math in SQL.
@@ -149,7 +149,7 @@ trigger a call. Free-tier prompts may be used by Google to improve its products.
 ```
 app/
   page.tsx                 The dashboard shell: header, tabs, the open tab
-  actions.ts               Server actions: weigh-ins, settings, shots, mood, workouts
+  actions.ts               Server actions: weigh-ins, settings, mood, workouts
   login/                   Owner password to unlock editing
   api/garmin/refresh/      Imports today from Garmin (the Refresh button)
   api/garmin/cron/         Nightly Personal API import (Vercel Cron)
