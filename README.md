@@ -127,6 +127,8 @@ late. The Personal API key expires after
 30 days to 1 year; the Refresh button says so when it has.
 
 - **On demand**: the dashboard's "Refresh" button (owner only) imports today and reloads.
+- **From GitHub**: the "Garmin sync" workflow (Actions tab → Run workflow) imports the last 14 days, or
+  any number you give it. It needs `GARMIN_PERSONAL_ACCESS_TOKEN` in the repo's Actions secrets too.
 - **By hand**: `npm run garmin:import` with `--yesterday`, `--days N`,
   `--since YYYY-MM-DD`, `--only weigh-ins|steps|activities` (repeatable) and
   `--dry-run`. Default is the last 7 days. Use `--only` for any backfill
