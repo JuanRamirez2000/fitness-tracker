@@ -1,0 +1,47 @@
+name: Garmin sync
+
+# Manual backfill from the Garmin Personal API (scripts/garmin-import.ts), for when a machine
+# can't reach the database itself. Re-running a window overwrites rather than duplicates.
+# Needs the repo secrets DATABASE_URL and GARMIN_PERSONAL_ACCESS_TOKEN.
+
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: Days to sync, ending today
+        type: number
+        default: 14
+
+concurrency:
+  group: garmin-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      # This repo's Actions logs are public and the importer logs account and health details,
+      # so only the window, the row counts and the final status are printed.
+      - name: Import from Garmin
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          GARMIN_PERSONAL_ACCESS_TOKEN: ${{ secrets.GARMIN_PERSONAL_ACCESS_TOKEN }}
+          DAYS: ${{ inputs.days }}
+        run: |
+          status=0
+          npx tsx scripts/garmin-import.ts --days "$DAYS" > "$RUNNER_TEMP/import.log" 2>&1 || status=$?
+          grep -E '^(Window:|Fetched |Upserted\.|Done\.|Stopped with )' "$RUNNER_TEMP/import.log" | sed 's/, HR zones.*//; s/, cycling .*//' || true
+          if [ "$status" != 0 ]; then
+            echo "Import failed (exit $status). The error is hidden because these logs are public."
+          fi
+          exit "$status"
