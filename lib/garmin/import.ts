@@ -6,7 +6,7 @@
  *   - By hand: `npm run garmin:import` (scripts/garmin-import.ts) for backfills and dry runs.
  *
  * Idempotent: weigh_ins and activities are unique on (user_id, source, external_id), keyed by
- * Garmin's own record IDs, and daily_steps, sleep_nights and daily_recovery on
+ * Garmin's own record IDs (a weigh-in without one, by its timestamp), and daily_steps, sleep_nights and daily_recovery on
  * (user_id, local_date), so re-running a window overwrites rather than duplicates.
  *
  * Readiness, training status, race predictions and daily VO2 max are not in the Personal API;
@@ -31,6 +31,7 @@ import {
   buildStepsRows,
   buildWeighInRows,
   buildZoneBounds,
+  keepStoredWeighInIds,
 } from "./map";
 
 /** "details" is each new activity's samples and splits (lib/garmin/import-details.ts), fetched
@@ -164,11 +165,15 @@ export async function importGarmin(options: ImportOptions): Promise<ImportResult
     const userId = profile.id;
     await sql.begin(async (tx) => {
       if (weighIns.length) {
+        const stored = await tx<{ measured_at: string; external_id: string }[]>`
+          select measured_at, external_id from weigh_ins
+          where user_id = ${userId} and source = 'garmin' and external_id is not null
+            and local_date in ${tx(weighIns.map((r) => r.local_date))}`;
         // weigh_ins_source_uidx is a PARTIAL unique index (where external_id is not null), and
         // Postgres only infers a partial index as the conflict target when the WHERE is repeated.
         await tx`
           insert into weigh_ins ${tx(
-            weighIns.map((r) => ({ ...r, user_id: userId, source: "garmin" })),
+            keepStoredWeighInIds(weighIns, stored).map((r) => ({ ...r, user_id: userId, source: "garmin" })),
             "user_id", "source", "external_id", ...WEIGH_IN_COLUMNS,
           )}
           on conflict (user_id, source, external_id) where external_id is not null

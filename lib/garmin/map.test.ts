@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { jwtExpiryMs, parseTokenResponse } from "./client";
 import { resolveWindow, wellnessWindow } from "./import";
 import { readFileSync } from "node:fs";
-import { buildActivityRows, buildFitnessAgeRow, buildRecoveryRows, buildSleepRows, buildStepsRows, buildWeighInRows, buildZoneBounds } from "./map";
+import { buildActivityRows, buildFitnessAgeRow, buildRecoveryRows, buildSleepRows, buildStepsRows, buildWeighInRows,
+  keepStoredWeighInIds, buildZoneBounds } from "./map";
 import type { RawActivity, RawFitnessAge, RawHrvDay, RawHrZones, RawSleepNight, RawUserSummary, RawWeighIn } from "./map";
 
 /** A sample Garmin response from lib/garmin/fixtures/ (real, anonymised). */
@@ -11,6 +12,18 @@ function fixture<T>(name: string): T {
 }
 
 describe("buildWeighInRows", () => {
+  it("keys on timestampGMT when Garmin sends no samplePk", () => {
+    const [row] = buildWeighInRows([{ calendarDate: "2026-12-25", timestampGMT: 1798232355000, weight: 115580 }]);
+    expect(row.external_id).toBe("1798232355000");
+  });
+
+  it("keeps the stored ID for a weigh-in already saved at that instant", () => {
+    const rows = buildWeighInRows([{ calendarDate: "2026-12-15", timestampGMT: 1797348087000, weight: 118410 }]);
+    const stored = [{ measured_at: new Date(1797348087000).toISOString().replace("T", " ").replace(".000Z", "+00"), external_id: "old" }];
+    expect(keepStoredWeighInIds(rows, stored)[0].external_id).toBe("old");
+    expect(keepStoredWeighInIds(rows, [])[0].external_id).toBe("1797348087000");
+  });
+
   it("converts grams to pounds and keys on samplePk", () => {
     const rows = buildWeighInRows([
       { samplePk: 1793716361000, calendarDate: "2026-11-03", timestampGMT: 1793716361000, weight: 123540 },
@@ -40,11 +53,11 @@ describe("buildWeighInRows", () => {
     if (manual) expect(manual.muscle_mass_lb).toBeNull();
   });
 
-  it("skips entries without an ID and out-of-range weights", () => {
+  it("skips entries without a timestamp and out-of-range weights", () => {
     const warnings: string[] = [];
     const rows = buildWeighInRows(
       [
-        { calendarDate: "2026-11-03", timestampGMT: 1, weight: 123540 },
+        { calendarDate: "2026-11-03", weight: 123540 },
         { samplePk: 2, calendarDate: "2026-11-03", timestampGMT: 1, weight: 10_000 },
       ],
       (m) => warnings.push(m),
