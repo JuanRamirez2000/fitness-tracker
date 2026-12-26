@@ -110,11 +110,13 @@ describe("describe", () => {
 });
 
 describe("settings", () => {
-  it("defaults to the Lake Perris sprint, a 25 yd pool and Sunday swims", () => {
+  it("defaults to the Grand Teton half, a 25 yd pool, 10 h a week and no bike", () => {
     const s = parseWorkoutSettings(null);
-    expect(s.race?.date).toBe("2027-04-11");
+    expect(s.race).toMatchObject({ date: "2027-06-05", goal_time_s: 9000 });
+    expect(s.weekly_hours_max).toBe(10);
+    expect(s.features.ride).toBe(false);
     expect(s.pool).toEqual(POOL);
-    expect(s.swim_days).toEqual([0]);
+    expect(s.swim_days).toEqual([0, 3]);
   });
 
   it("FTP: own setting, then 95% of best 20 minutes, then Garmin's", () => {
@@ -168,8 +170,17 @@ const RECENT = [
   { local_date: "2026-11-12", activity_type: "indoor_cycling", duration_s: 21 * 60 },
 ];
 
+// A rider with a 7 h week, for the ride and hour-limit rules.
+const RIDER = parseWorkoutSettings({ weekly_hours_max: 7, features: { ride: true } });
+
 describe("weekPlan", () => {
-  const plan = weekPlan({ today: "2026-11-14", planned: COACH, recent: RECENT, settings: parseWorkoutSettings(null) });
+  it("suggests nothing for a sport that's switched off", () => {
+    const off = weekPlan({ today: "2026-11-14", planned: [], recent: RECENT, settings: parseWorkoutSettings({ features: { swim: false } }) });
+    expect(off.suggestions.map((s) => s.sport)).not.toContain("swim");
+    expect(off.suggestions.map((s) => s.sport)).not.toContain("ride");
+  });
+
+  const plan = weekPlan({ today: "2026-11-14", planned: COACH, recent: RECENT, settings: RIDER });
 
   it("sees cycling as coached", () => {
     expect(coachedSports(COACH, "2026-11-14")).toEqual(["ride"]);
@@ -203,7 +214,7 @@ describe("weekPlan", () => {
 
   it("treats a running Coach plan the other way round", () => {
     const running = COACH.map((s) => ({ ...s, sport: s.sport ? "running" : null }));
-    const p = weekPlan({ today: "2026-11-14", planned: running, recent: RECENT, settings: parseWorkoutSettings(null) });
+    const p = weekPlan({ today: "2026-11-14", planned: running, recent: RECENT, settings: RIDER });
     expect(p.coached).toEqual(["run"]);
     expect(p.suggestions.some((s) => s.sport === "ride")).toBe(true);
     expect(p.suggestions.some((s) => s.sport === "run")).toBe(false);
@@ -219,13 +230,13 @@ describe("weekPlan", () => {
       workout_uuid: `r${i}`, local_date: local_date as string, sport: "running", name: name as string, duration_s: duration_s as number,
       key_workout: key_workout as boolean, rest_day: false, plan_name: "10k Plan", provider: "Runna", duration_estimated: true, source: "garmin" as const,
     }));
-    const p = weekPlan({ today: "2026-11-17", planned: runna, recent: RECENT, settings: parseWorkoutSettings(null) });
+    const p = weekPlan({ today: "2026-11-17", planned: runna, recent: RECENT, settings: RIDER });
     expect(p.coached).toEqual(["run"]);
     expect(planLabel(runna[0])).toBe("Runna");
     expect(plannedMinutes(runna[0])).toBe("~36 min");
     expect(coachedBy(runna, "2026-11-17")).toEqual({ run: "Runna (10k Plan)" });
     const byKey = p.suggestions.map((s) => `${s.date} ${s.sport} ${s.kind}`);
-    expect(byKey).toEqual(["2026-11-17 ride endurance", "2026-11-21 ride outdoor", "2026-11-22 swim auto"]);
+    expect(byKey).toEqual(["2026-11-17 ride endurance", "2026-11-18 swim auto", "2026-11-21 ride outdoor", "2026-11-22 swim auto"]);
     // Nothing hard the day before the tempo.
     expect(warningsFor({ sport: "ride", date: "2026-11-19", effort: 4, minutes: 45 }, p).join(" ")).toMatch(/next day has a key Runna session \(Tempo\)/);
   });
@@ -238,7 +249,7 @@ describe("weekPlan", () => {
       const d = { highF: 70, lowF: 55, rainChance: 0, rainIn: 0, windMph: 8, ...over };
       return { date, ...d, problem: rideProblem(d) };
     };
-    const settings = parseWorkoutSettings(null);
+    const settings = RIDER;
     const wetSaturday = weekPlan({ today: "2026-11-17", planned: runna, recent: RECENT, settings, weather: [day("2026-11-21", { rainChance: 80 }), day("2026-11-22")] });
     const outdoor = wetSaturday.suggestions.find((s) => s.kind === "outdoor")!;
     expect(outdoor.date).toBe("2026-11-22");
@@ -269,7 +280,7 @@ describe("weekPlan", () => {
     });
     const runna = session("2026-11-18", "running", { provider: "Runna", plan_name: "10k Plan" });
     const coach = session("2026-11-19", "cycling", { provider: "Garmin Coach", plan_name: "Getting into cycling" });
-    const both = weekPlan({ today: "2026-11-17", planned: [runna, coach], recent: RECENT, settings: parseWorkoutSettings(null) });
+    const both = weekPlan({ today: "2026-11-17", planned: [runna, coach], recent: RECENT, settings: RIDER });
     expect(both.coached).toEqual(["ride", "run"]);
     expect(new Set(both.suggestions.map((s) => s.sport))).toEqual(new Set(["swim"]));
     expect(coachedBy([runna, coach], "2026-11-17")).toEqual({ run: "Runna (10k Plan)", ride: "Garmin Coach (Getting into cycling)" });

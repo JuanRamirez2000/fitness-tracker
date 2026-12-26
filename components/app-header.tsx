@@ -70,7 +70,7 @@ export function AppHeader({
         </div>
       </div>
       <div className="mx-auto w-full max-w-[1200px] px-4 md:px-8 xl:max-w-[1460px]">
-        <TabRow current={data.tab} range={urlRange} week={data.week < mondayOf(data.today) ? data.week : null} />
+        <TabRow current={data.tab} range={urlRange} week={data.week < mondayOf(data.today) ? data.week : null} hidden={data.profile.workout_settings.features.weight ? [] : ["weight"]} />
       </div>
     </header>
   );

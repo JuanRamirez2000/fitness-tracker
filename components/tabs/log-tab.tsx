@@ -20,6 +20,7 @@ const RECORDS_SHOWN = 20;
  */
 export function LogTab({ data }: { data: DashboardData }) {
   const week = progressWeek(data.week, data.today);
+  const { features } = data.profile.workout_settings;
   const monthStart = `${week.through.slice(0, 7)}-01`;
   const month = buildDays(data, addDays(monthStart, -7), addDays(monthStart, 41));
   const days = buildDays(data, data.dateRange.from, data.dateRange.to);
@@ -38,12 +39,16 @@ export function LogTab({ data }: { data: DashboardData }) {
           <Cell span={12}>
             <ActivityHeatmap data={data} />
           </Cell>
-          <Cell span={12}>
-            <RecoveryHeatmap data={data} />
-          </Cell>
-          <Cell span={12}>
-            <WeightHeatmap data={data} />
-          </Cell>
+          {features.recovery && (
+            <Cell span={12}>
+              <RecoveryHeatmap data={data} />
+            </Cell>
+          )}
+          {features.weight && (
+            <Cell span={12}>
+              <WeightHeatmap data={data} />
+            </Cell>
+          )}
         </CardGrid>
       </Section>
 

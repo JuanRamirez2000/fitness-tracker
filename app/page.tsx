@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { ActivityModal } from "@/components/activity/activity-modal";
 import { AppHeader } from "@/components/app-header";
+import { FeatureToggles } from "@/components/dashboard/feature-toggles";
 import { MoodButton, MoodLogButton } from "@/components/mood/mood-log-button";
 import { TabSkeleton } from "@/components/dashboard/skeletons";
 import { NavStatusProvider, TabBodyFrame } from "@/components/dashboard/nav-status";
@@ -91,6 +92,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
           <PageToc variant="sidebar" />
         </aside>
         <main className="flex min-w-0 flex-1 flex-col gap-12 pt-8 pb-20 md:pt-9">
+          {canEdit && <FeatureToggles features={owner.profile.workout_settings.features} />}
           <TabBodyFrame current={shell.tab}>
             <Suspense fallback={<TabSkeleton tab={shell.tab} />}>
               <TabBody data={data} canEdit={canEdit} urlRange={parsedRange} />

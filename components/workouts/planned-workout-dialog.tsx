@@ -5,6 +5,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { SportBadge } from "@/components/ui/sport-badge";
 import type { PlannedWorkout } from "@/lib/data/planned";
 import { fmtDate, weekdayName } from "@/lib/dates/format";
+import { fuelTip } from "@/lib/running/fuel";
 import { zonesFor } from "@/lib/workouts/build";
 import { planLabel, plannedMinutes, sessionSport } from "@/lib/workouts/plan";
 import { planSteps, type StepRow } from "@/lib/workouts/plan-steps";
@@ -26,6 +27,7 @@ export function PlannedWorkoutDialog({ workout, planner, onClose }: { workout: P
     hrZones: sport ? zonesFor(planner, sport) : null,
     pool: planner.settings.pool,
   });
+  const fuel = fuelTip(sport, session.duration_s);
   const day = workout.local_date === planner.today ? "Today" : weekdayName(workout.local_date);
 
   return (
@@ -49,6 +51,8 @@ export function PlannedWorkoutDialog({ workout, planner, onClose }: { workout: P
               ×
             </button>
           </div>
+
+          {fuel && <p className="rounded-md bg-raised px-2.5 py-2 text-[12.5px] text-muted-1">{fuel}</p>}
 
           {workout.description && (
             <div className="flex flex-col gap-1.5">

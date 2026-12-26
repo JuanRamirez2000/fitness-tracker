@@ -16,16 +16,18 @@ unless asked. Don't print database URLs or tokens.
 
 ## Context worth knowing
 
-- A race: Cal Tri Lake Perris Sprint, Sun 2027-04-11 (400 yd open-water swim, 9.2 mi bike,
-  3.1 mi run). The planner counts phases from it: base, build (last 14 weeks), taper (last 13 days).
+- A race: Grand Teton Half, early June 2027 (about 6,200 ft), aiming under 2:30. The April
+  triathlon was dropped. The planner counts phases from it: base, build (last 14 weeks), taper (last 13 days).
+- The owner switches sports on and off on the dashboard (lib/features.ts). No bike for now: don't
+  suggest rides while that switch is off.
 - Whatever is on their Garmin calendar decides which sports are planned (`coached_sports`): an
   app's plan pushed to Garmin (**Runna** for running since Nov 17 2026; any app works, named by
   the workout's provider), a Garmin Coach plan, or two or more workouts they made in Garmin
   Connect in the next two weeks. The import (twice a day) reads each workout's detail: who sent
   it, its plan ("10k Plan"), its full text, a time worked out from its steps when Garmin has none
   (shown "~39 min"), and whether it's a key session (tempo, intervals, long). The tracker
-  supplements the other sports, within a 7 h/week limit that includes the plan's sessions.
-- Swimming: 25-yard pool, Sundays for now; they couldn't swim a length in Nov 2026. The swim
+  supplements the other sports, within a 10 h/week limit that includes the plan's sessions.
+- Swimming: 25-yard pool, twice a week; they couldn't swim a length in Nov 2026. The swim
   templates unlock by "swim stage" (0–4), which they set; ask before raising it.
 - Bike: power targets come from their FTP (an estimate from their best 20 minutes unless set) and
   the watch holds them in ERG on the Kickr. Garmin's own FTP has been far too high.

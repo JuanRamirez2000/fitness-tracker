@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { requireOwner } from "@/lib/auth/session";
 import { profileSettingsSchema } from "@/lib/data/profiles";
+import { FEATURE_KEYS } from "@/lib/features";
 import { moodLogInputSchema } from "@/lib/data/mood";
 import {
   deleteWeighIn,
@@ -122,6 +123,14 @@ export async function removeWorkout(uuid: unknown): Promise<WorkoutActionResult>
     uuid: id,
     message: result.dispatched ? "Taking it off your Garmin calendar." : "It comes off your Garmin calendar with the next Garmin import.",
   };
+}
+
+/** Switches one part of the dashboard on or off (lib/features.ts). */
+export async function setFeature(key: unknown, on: unknown): Promise<void> {
+  const profile = await ownerProfile();
+  const features = { ...profile.workout_settings.features, [z.enum(FEATURE_KEYS).parse(key)]: z.boolean().parse(on) };
+  await updateWorkoutSettings(profile.id, { features });
+  refresh();
 }
 
 /** The modal's settings row: FTP override and swim stage. */
