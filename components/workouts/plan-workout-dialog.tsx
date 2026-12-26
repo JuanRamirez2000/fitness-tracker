@@ -43,7 +43,8 @@ export function PlanWorkoutDialog({
   onDone: (result: WorkoutActionResult) => void;
 }) {
   const titleId = useId();
-  const firstUncoached = SPORTS.find((s) => !planner.plan.coached.includes(s)) ?? "run";
+  const offered = SPORTS.filter((s) => planner.settings.features[s]);
+  const firstUncoached = offered.find((s) => !planner.plan.coached.includes(s)) ?? "run";
   const initialSport = start.suggestion?.sport ?? start.sport ?? firstUncoached;
   const suggestionFor = (sport: ActiveSport) => planner.plan.suggestions.find((s) => s.sport === sport);
   const seed = start.suggestion ?? suggestionFor(initialSport);
@@ -134,7 +135,7 @@ export function PlanWorkoutDialog({
               aria-label="Sport"
               value={sport}
               onChange={pickSport}
-              options={SPORTS.map((s) => ({
+              options={SPORTS.filter((s) => offered.includes(s) || s === sport).map((s) => ({
                 value: s,
                 label: `${SPORT_STYLE[s].glyph} ${SPORT_STYLE[s].label}${planner.plan.coached.includes(s) ? " · plan" : ""}`,
               }))}

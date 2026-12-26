@@ -8,15 +8,21 @@ import { CardGrid, Cell, Section, SectionHeading, SectionHeadingRow } from "@/co
 import { RangeControl } from "@/components/dashboard/range-control";
 import { WeekTrainingCard } from "@/components/dashboard/week-training-card";
 import { MoodCard } from "@/components/progress/mood-card";
+import { RaceGoalCard } from "@/components/running/race-goal-card";
 import { RampNotice } from "@/components/progress/ramp-notice";
 import { RecoveryCard } from "@/components/progress/recovery-card";
 import { TodayHero } from "@/components/today/today-hero";
+import { WeekPlanCard, type LiftToggle } from "@/components/progress/week-plan-card";
 import { WeekPlanner } from "@/components/workouts/week-planner";
 import { HOME_KPIS } from "@/dashboard.config";
 import { homeTiles } from "@/lib/dashboard/week-so-far";
 import type { DashboardData } from "@/lib/dashboard/types";
 import { addDays, mondayOf } from "@/lib/dates/calendar";
+import { visibleKpis } from "@/lib/features";
+import { raceGoal } from "@/lib/running/race-goal";
 import { weekMood, weekRecovery } from "@/lib/progress/build";
+import { fmtDate } from "@/lib/dates/format";
+import { weekScore } from "@/lib/progress/week-plan";
 import { progressWeek } from "@/lib/progress/week";
 import { tabToSearchParams, type UrlRange } from "@/lib/range/url";
 import { runRamp } from "@/lib/running/ramp";
@@ -33,7 +39,18 @@ const TREND_WEEKS = 12;
  */
 export function HomeTab({ data, urlRange, canEdit }: { data: DashboardData; urlRange: UrlRange | null; canEdit: boolean }) {
   const week = progressWeek(data.week, data.today);
-  const ramp = week.current ? runRamp(data.activities, data.today) : null;
+  const { features } = data.profile.workout_settings;
+  const ramp = week.current && features.run ? runRamp(data.activities, data.today) : null;
+  const goal = features.run ? raceGoal(data) : null;
+  const score = weekScore(data, week, data.today);
+  const logged = data.profile.workout_settings.lift_days;
+  const liftToggles: LiftToggle[] =
+    canEdit && features.lift && week.current
+      ? [
+          { date: data.today, label: "today", logged: logged.includes(data.today) },
+          { date: addDays(data.today, -1), label: "yesterday", logged: logged.includes(addDays(data.today, -1)) },
+        ]
+      : [];
   const trendData: DashboardData = { ...data, dateRange: { key: "custom", from: addDays(week.sunday, -7 * TREND_WEEKS + 1), to: week.sunday } };
   const weightHref = `/?${tabToSearchParams("weight", urlRange, data.week < mondayOf(data.today) ? data.week : null)}`;
   return (
@@ -41,6 +58,10 @@ export function HomeTab({ data, urlRange, canEdit }: { data: DashboardData; urlR
       <section id="next-7-days" aria-label="Next 7 days" className="flex scroll-mt-28 flex-col gap-3.5">
         {ramp?.warn && <RampNotice ramp={ramp} />}
         {data.planner && <WeekPlanner planner={data.planner} canEdit={canEdit} done={doneToday(data)} />}
+      </section>
+
+      <section id="week-plan" aria-label="Week plan and score" className="scroll-mt-28">
+        <WeekPlanCard score={score} subtitle={`${fmtDate(week.monday)} – ${fmtDate(week.sunday)}`} toggles={liftToggles} />
       </section>
 
       <Section id="today">
@@ -53,45 +74,50 @@ export function HomeTab({ data, urlRange, canEdit }: { data: DashboardData; urlR
             <WeekTrainingCard week={week} tiles={homeTiles(data, week)} />
           </Cell>
         </CardGrid>
-        <KpiCards data={data} ids={HOME_KPIS} columns={4} />
+        {goal && <RaceGoalCard goal={goal} />}
+        <KpiCards data={data} ids={visibleKpis(HOME_KPIS, features)} columns={4} />
       </Section>
 
-      <Section id="weight">
-        <SectionHeadingRow
-          n="02"
-          control={
-            <Link href={weightHref} className="text-[12.5px] text-muted-2 hover:text-ink">
-              Weight tab →
-            </Link>
-          }
-        >
-          Is the weight coming off?
-        </SectionHeadingRow>
-        <WeightTrendChart data={trendData} />
-      </Section>
+      {features.weight && (
+        <Section id="weight">
+          <SectionHeadingRow
+            n="02"
+            control={
+              <Link href={weightHref} className="text-[12.5px] text-muted-2 hover:text-ink">
+                Weight tab →
+              </Link>
+            }
+          >
+            Is the weight coming off?
+          </SectionHeadingRow>
+          <WeightTrendChart data={trendData} />
+        </Section>
+      )}
 
-      <Section id="recovery">
-        <SectionHeadingRow n="03" control={<RangeControl current={data.dateRange} tab="home" sport="all" today={data.today} />}>
-          How am I recovering?
-        </SectionHeadingRow>
-        <CardGrid>
-          <Cell span={6}>
-            <RecoveryCard recovery={weekRecovery(data, week)} week={week} />
-          </Cell>
-          <Cell span={6}>
-            <MoodCard mood={weekMood(data, week)} week={week} />
-          </Cell>
-          <Cell span={12}>
-            <SleepChart data={data} />
-          </Cell>
-          <Cell span={12}>
-            <BodyBatteryChart data={data} />
-          </Cell>
-          <Cell span={12}>
-            <MoodChart data={data} />
-          </Cell>
-        </CardGrid>
-      </Section>
+      {features.recovery && (
+        <Section id="recovery">
+          <SectionHeadingRow n={features.weight ? "03" : "02"} control={<RangeControl current={data.dateRange} tab="home" sport="all" today={data.today} />}>
+            How am I recovering?
+          </SectionHeadingRow>
+          <CardGrid>
+            <Cell span={6}>
+              <RecoveryCard recovery={weekRecovery(data, week)} week={week} />
+            </Cell>
+            <Cell span={6}>
+              <MoodCard mood={weekMood(data, week)} week={week} />
+            </Cell>
+            <Cell span={12}>
+              <SleepChart data={data} />
+            </Cell>
+            <Cell span={12}>
+              <BodyBatteryChart data={data} />
+            </Cell>
+            <Cell span={12}>
+              <MoodChart data={data} />
+            </Cell>
+          </CardGrid>
+        </Section>
+      )}
     </>
   );
 }

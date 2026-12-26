@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { localDateSchema } from "@/lib/dates/calendar";
+import { featuresSchema } from "@/lib/features";
 
 /**
  * The athlete's workout settings (profiles.workout_settings, migration 016): what the builder
@@ -26,14 +27,25 @@ export const workoutSettingsSchema = z.object({
     .default({ length: 25, unit: "yard" }),
   /** The A race the phases count down to. */
   race: z
-    .object({ name: z.string().max(80), date: localDateSchema })
+    .object({
+      name: z.string().max(80),
+      date: localDateSchema,
+      /** The finish time aimed for, in seconds; the race goal card shows when it's set. */
+      goal_time_s: z.number().int().positive().optional(),
+      /** How much slower to expect than at home because of the race's altitude, in percent. */
+      altitude_pct: z.number().min(0).max(20).optional(),
+    })
     .nullable()
-    .default({ name: "Cal Tri Lake Perris Sprint", date: "2027-04-11" }),
+    .default({ name: "Grand Teton Half", date: "2027-06-05", goal_time_s: 9000, altitude_pct: 4 }),
   /** 0 = Sunday ... 6 = Saturday. */
-  swim_days: z.array(z.number().int().min(0).max(6)).default([0]),
+  swim_days: z.array(z.number().int().min(0).max(6)).default([0, 3]),
   long_days: z.array(z.number().int().min(0).max(6)).default([0, 6]),
   /** Weekly training time the planner warns past, across every sport and the Coach plan. */
-  weekly_hours_max: z.number().min(1).max(30).default(7),
+  weekly_hours_max: z.number().min(1).max(30).default(10),
+  /** Which parts of the dashboard are switched on (lib/features.ts). */
+  features: featuresSchema.prefault({}),
+  /** Days with a lift logged by hand (lifts not recorded on the watch). */
+  lift_days: z.array(localDateSchema).default([]),
 });
 
 export type WorkoutSettings = z.infer<typeof workoutSettingsSchema>;

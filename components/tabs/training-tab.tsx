@@ -14,11 +14,15 @@ import { RangeControl } from "@/components/dashboard/range-control";
 import { SportSwitch } from "@/components/dashboard/sport-switch";
 import { IntensityCard } from "@/components/progress/intensity-card";
 import { WeekPlanner } from "@/components/workouts/week-planner";
+import { LiftCard } from "@/components/progress/lift-card";
+import { RaceGoalCard } from "@/components/running/race-goal-card";
 import { SportBadge } from "@/components/ui/sport-badge";
 import { TRAINING_KPIS } from "@/dashboard.config";
 import { sportsInRange } from "@/lib/charts/all-sports";
 import type { DashboardData } from "@/lib/dashboard/types";
+import { visibleKpis } from "@/lib/features";
 import { intensitySplit } from "@/lib/progress/build";
+import { raceGoal } from "@/lib/running/race-goal";
 import { progressWeek } from "@/lib/progress/week";
 import type { ActiveSport, SportFilter } from "@/lib/sport";
 import { doneToday } from "@/lib/workouts/done";
@@ -31,6 +35,11 @@ import { doneToday } from "@/lib/workouts/done";
 export function TrainingTab({ data, canEdit }: { data: DashboardData; canEdit: boolean }) {
   const week = progressWeek(data.week, data.today);
   const sports = sportsInRange(data);
+  const { features } = data.profile.workout_settings;
+  const goal = features.run ? raceGoal(data) : null;
+  // The per-sport sections are numbered in the order they show, after the two that always do.
+  const shown = (["run", "ride", "swim", "lift"] as const).filter((f) => features[f]);
+  const n = (f: (typeof shown)[number]) => String(shown.indexOf(f) + 3).padStart(2, "0");
   const share = (render: (d: DashboardData) => ReactNode) => <Shared data={data} sports={sports} render={render} />;
 
   return (
@@ -47,7 +56,7 @@ export function TrainingTab({ data, canEdit }: { data: DashboardData; canEdit: b
         </SectionHeadingRow>
         <CardGrid>
           <Cell span={7}>
-            <KpiCards data={data} ids={TRAINING_KPIS} columns={3} />
+            <KpiCards data={data} ids={visibleKpis(TRAINING_KPIS, features)} columns={3} />
           </Cell>
           <Cell span={5}>
             <IntensityCard split={intensitySplit(data, week)} />
@@ -65,52 +74,74 @@ export function TrainingTab({ data, canEdit }: { data: DashboardData; canEdit: b
         </CardGrid>
       </Section>
 
-      <Section id="running">
-        <SectionHeading n="03">
-          <SportHeading sport="run">Running: am I getting faster?</SportHeading>
-        </SectionHeading>
-        <CardGrid>
-          <Cell span={6}>
-            <RaceChart data={data} />
-          </Cell>
-          <Cell span={6}>
-            <RunEfficiencyChart data={data} />
-          </Cell>
-          <Cell span={6}>
-            <FitnessChart data={data} />
-          </Cell>
-          <Cell span={6}>
-            <BestEffortsCard data={data} />
-          </Cell>
-        </CardGrid>
-      </Section>
+      {features.run && (
+        <Section id="running">
+          <SectionHeading n={n("run")}>
+            <SportHeading sport="run">Running: am I getting faster?</SportHeading>
+          </SectionHeading>
+          <CardGrid>
+            {goal && (
+              <Cell span={12}>
+                <RaceGoalCard goal={goal} />
+              </Cell>
+            )}
+            <Cell span={6}>
+              <RaceChart data={data} />
+            </Cell>
+            <Cell span={6}>
+              <RunEfficiencyChart data={data} />
+            </Cell>
+            <Cell span={6}>
+              <FitnessChart data={data} />
+            </Cell>
+            <Cell span={6}>
+              <BestEffortsCard data={data} />
+            </Cell>
+          </CardGrid>
+        </Section>
+      )}
 
-      <Section id="riding">
-        <SectionHeading n="04">
-          <SportHeading sport="ride">Cycling: is my power going up?</SportHeading>
-        </SectionHeading>
-        <CardGrid>
-          <Cell span={12}>
-            <PowerCurveCard data={data} />
-          </Cell>
-          <Cell span={6}>
-            <RideEfficiencyChart data={data} />
-          </Cell>
-          <Cell span={6}>
-            <PowerZonesCard data={data} />
-          </Cell>
-        </CardGrid>
-      </Section>
+      {features.ride && (
+        <Section id="riding">
+          <SectionHeading n={n("ride")}>
+            <SportHeading sport="ride">Cycling: is my power going up?</SportHeading>
+          </SectionHeading>
+          <CardGrid>
+            <Cell span={12}>
+              <PowerCurveCard data={data} />
+            </Cell>
+            <Cell span={6}>
+              <RideEfficiencyChart data={data} />
+            </Cell>
+            <Cell span={6}>
+              <PowerZonesCard data={data} />
+            </Cell>
+          </CardGrid>
+        </Section>
+      )}
 
-      <Section id="swimming">
-        <SectionHeading n="05">
-          <SportHeading sport="swim">Swimming</SportHeading>
-        </SectionHeading>
-        {/* The swim charts (pace per 100 yd, SWOLF, stroke rate) wait for real swims (January 2027). */}
-        <div className="rounded-xl border border-dashed border-border-strong px-4 py-3 text-[12.5px] text-muted-2 md:px-6">
-          Swim charts (pace per 100 yards, SWOLF, stroke rate) come once a few swims have synced. Until then your swims count in the load and volume charts above.
-        </div>
-      </Section>
+      {features.swim && (
+        <Section id="swimming">
+          <SectionHeading n={n("swim")}>
+            <SportHeading sport="swim">Swimming</SportHeading>
+          </SectionHeading>
+          {/* The swim charts (pace per 100 yd, SWOLF, stroke rate) wait for real swims (January 2027). */}
+          <div className="rounded-xl border border-dashed border-border-strong px-4 py-3 text-[12.5px] text-muted-2 md:px-6">
+            Swim charts (pace per 100 yards, SWOLF, stroke rate) come once a few swims have synced. Until then your swims count in the load and volume charts above.
+          </div>
+        </Section>
+      )}
+
+      {features.lift && (
+        <Section id="lifting">
+          <SectionHeading n={n("lift")}>Lifting: am I keeping my strength?</SectionHeading>
+          <CardGrid>
+            <Cell span={12}>
+              <LiftCard activities={data.activities} logged={data.profile.workout_settings.lift_days} today={data.today} />
+            </Cell>
+          </CardGrid>
+        </Section>
+      )}
     </>
   );
 }

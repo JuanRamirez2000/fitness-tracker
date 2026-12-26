@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { SportBadge } from "@/components/ui/sport-badge";
 import type { PlannedWorkout, PushStatus } from "@/lib/data/planned";
 import { fmtDate } from "@/lib/dates/format";
+import { fuelTip } from "@/lib/running/fuel";
 import { SPORT_STYLE } from "@/lib/sport";
 import type { DoneActivity } from "@/lib/workouts/done";
 import { planLabel, plannedMinutes, sessionSport, type Suggestion } from "@/lib/workouts/plan";
@@ -156,6 +157,13 @@ export function WeekPlanner({ planner, canEdit, done = [] }: { planner: PlannerD
                   onOpen={() => openSession(c.workout_uuid)}
                 />
               ))}
+              {isToday &&
+                d.coach
+                  .filter((c) => !doneFor.has(c.workout_uuid))
+                  .map((c) => {
+                    const tip = fuelTip(sessionSport(c), c.duration_s);
+                    return tip && <span key={c.workout_uuid} className="text-[11px] leading-snug text-muted-1">{tip}</span>;
+                  })}
               {ownToday.map((w) => (
                 <OwnWorkout
                   key={w.workout_uuid}

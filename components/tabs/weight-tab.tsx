@@ -9,6 +9,7 @@ import { WeightHeatmap } from "@/components/heatmap/heatmaps";
 import { WEIGHT_KPIS } from "@/dashboard.config";
 import type { DashboardData } from "@/lib/dashboard/types";
 import { addDays } from "@/lib/dates/calendar";
+import { visibleKpis } from "@/lib/features";
 import { progressWeek } from "@/lib/progress/week";
 
 /** The trend charts show this many weeks to the picked week's end, whatever the range. */
@@ -42,7 +43,7 @@ export function WeightTab({ data, canEdit }: { data: DashboardData; canEdit: boo
         <SectionHeadingRow n="02" control={<RangeControl current={data.dateRange} tab="weight" sport="all" today={data.today} />}>
           Where am I today?
         </SectionHeadingRow>
-        <KpiCards data={data} ids={WEIGHT_KPIS} />
+        <KpiCards data={data} ids={visibleKpis(WEIGHT_KPIS, data.profile.workout_settings.features)} />
       </Section>
       <Section id="weigh-ins">
         <SectionHeading n="03">What did I log?</SectionHeading>

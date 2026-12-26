@@ -13,12 +13,12 @@ import { PendingTabReporter, useNavStatus } from "./nav-status";
  * rather than wrapping; each tab is at least 44px tall. A clicked tab underlines at once, before
  * its server render is back (nav-status.tsx).
  */
-export function TabRow({ current, range, week = null }: { current: TabKey; range: UrlRange | null; week?: string | null }) {
+export function TabRow({ current, range, week = null, hidden = [] }: { current: TabKey; range: UrlRange | null; week?: string | null; hidden?: TabKey[] }) {
   const pathname = usePathname();
   const shown = useNavStatus().pendingTab ?? current;
   return (
     <nav aria-label="Dashboard sections" className="-mb-px flex gap-[clamp(18px,4vw,36px)] overflow-x-auto">
-      {TAB_KEYS.map((tab) => {
+      {TAB_KEYS.filter((tab) => tab === shown || !hidden.includes(tab)).map((tab) => {
         const on = tab === shown;
         return (
           <Link

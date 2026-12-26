@@ -102,7 +102,7 @@ describe("hoursBySport", () => {
     expect(h.weeks.map((w) => w.monday)).toEqual(["2026-10-26", "2026-11-02", MONDAY]);
     expect(h.weeks[0].hours).toMatchObject({ ride: 1, run: 0.6 });
     expect(h.selected.total).toBe(5);
-    expect(h.band).toEqual({ min: 4, max: 7 });
+    expect(h.band).toEqual({ min: 4, max: 10 });
     expect(h.inBand).toBe(1);
     expect(h.sports).toEqual(["ride", "run"]);
   });

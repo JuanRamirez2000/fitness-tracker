@@ -9,7 +9,7 @@ header drives the week cards; each tab's charts sit under its own range control.
 
 - **Home**: the next 7 days (suggestions, forecast, "Plan a workout"; a planned session opens
   its steps and notes, and today's done workouts open their review); today's readiness beside
-  the week's training (time against the 4–7 h target, sessions done, load, the next session); key
+  the week's training (time against the 4–10 h target, sessions done, load, the next session); key
   numbers for weight, sleep and fitness; the weight trend; then recovery: each morning and mood of
   the week, sleep, Body Battery and mood trends.
 - **Training**: the next 7 days; key numbers beside easy vs hard (8 weeks); training load and
@@ -21,6 +21,11 @@ header drives the week cards; each tab's charts sit under its own range control.
 
 Clicking any activity opens it in a modal: route outline, HR / pace / power graphs, splits,
 zones, running dynamics and an AI note.
+
+**Show** switches (owner only) turn Run, Swim, Bike, Lift, Weight and Recovery on or off; an off
+one hides its cards and suggestions everywhere (lib/features.ts). The Grand Teton half has its
+own goal card while Run is on. Home's **Week plan and score** card fits 2 lifts and 2 swims
+around the running plan, sets a training-time target from recent weeks and logs lifts by hand.
 
 ## Stack
 

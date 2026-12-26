@@ -246,10 +246,10 @@ export function weekPlan(input: {
   const free = (sport: ActiveSport, d: DayInfo) => !taken.has(`${sport}:${d.date}`);
 
   for (const sport of SPORTS) {
-    if (coached.includes(sport)) continue;
+    if (coached.includes(sport) || !settings.features[sport]) continue;
 
     if (sport === "swim") {
-      const want = phase.key === "build" ? 2 : 1;
+      const want = 2;
       let left = want - ownCount("swim");
       const swimDays = days.filter((d) => settings.swim_days.includes(d.weekday) && free("swim", d));
       const fallback = days.filter((d) => !d.keyDay && free("swim", d) && !swimDays.includes(d));

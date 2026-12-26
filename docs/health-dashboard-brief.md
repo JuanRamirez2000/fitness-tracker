@@ -62,7 +62,7 @@ Copy everything in the block below into Claude Design.
 ```text
 Design a personal health and running dashboard for one athlete (a single-page web app,
 desktop first, must also work at 375px phone width). It is public to view; only the owner
-edits. It currently tracks weight loss on Zepbound (weekly shots), daily steps and runs, and
+edits. It currently tracks weight loss, daily steps and runs, and
 is about to add recovery, sleep, training load and body composition from a Garmin Enduro 3
 and Index scale. Every chart follows one range control at the top: Week, Month, 6 months,
 Year, All time, Custom.
@@ -93,7 +93,7 @@ Sections and content (group, merge or reorder if it reads better; propose a grid
   label, a big number, a small delta chip, and a sparkline or progress bar.
 - Weight and body:
   - Weight trend (existing flagship chart): raw daily dots, 7-day average line and area, goal
-    line, pace line, program-start marker, shot stars under the axis, run tick marks.
+    line, pace line, program-start marker, run tick marks.
   - Body composition over time: fat mass vs lean mass as a stacked area or multi-series
     line, plus a current-snapshot donut (fat / muscle / bone / water). Body fat 33.7%.
   - Weight heatmap (existing): a year of day cells colored by daily change.
@@ -113,7 +113,7 @@ Sections and content (group, merge or reorder if it reads better; propose a grid
   - Resting HR and HRV trends, HRV drawn inside its personal normal band (40-50 ms).
   - Body Battery: daily high/low range bars with the wake value marked.
 - Activity heatmap (existing): a year of day cells with a Steps / Running toggle.
-- Weigh-ins table (existing, owner can add/edit/delete and mark shot days).
+- Weigh-ins table (existing, owner can add/edit/delete).
 
 Use this real data so the mockups feel true (Oct 26 - Nov 2, 2026):
   Date    RHR HRV Sleep Score BB@wake Stress Run
@@ -132,7 +132,7 @@ anaerobic 0), sleep need 8 h, VO2 max 41.9, fitness age 27.1 (age 26, achievable
 predictions 5K 29:13 / 10K 1:03:57 / half 2:28:55, body fat 33.7%, muscle 99.7 lb, body
 water 48.4%, weight 274.3 lb (7-day avg 272.7, start 288, goal 200, 17% of the way), steps
 10,025 (goal 10k), run miles 9.0 this week, easy pace @ 130 bpm 14:26/mi (1:11 faster than
-the prior 4 weeks), 3 Zepbound shots logged.
+the prior 4 weeks), weigh-ins logged daily.
 
 Constraints: charts must stay readable in both dark and light themes; numbers use tabular
 figures; color is never the only signal (pair with labels or shape); keep the page scannable

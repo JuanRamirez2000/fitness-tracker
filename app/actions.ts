@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { requireOwner } from "@/lib/auth/session";
 import { profileSettingsSchema } from "@/lib/data/profiles";
+import { FEATURE_KEYS } from "@/lib/features";
 import { moodLogInputSchema } from "@/lib/data/mood";
 import {
   deleteWeighIn,
@@ -13,7 +14,7 @@ import {
   updateWeighIn,
 } from "@/lib/data/queries";
 import { weighInSchema } from "@/lib/data/weigh-ins";
-import { addDays } from "@/lib/dates/calendar";
+import { addDays, localDateSchema } from "@/lib/dates/calendar";
 import { defaultMeasuredAt, todayIn } from "@/lib/dates/timezone";
 import { z } from "zod";
 import { dispatchPush, type DispatchResult } from "@/lib/workouts/dispatch";
@@ -122,6 +123,26 @@ export async function removeWorkout(uuid: unknown): Promise<WorkoutActionResult>
     uuid: id,
     message: result.dispatched ? "Taking it off your Garmin calendar." : "It comes off your Garmin calendar with the next Garmin import.",
   };
+}
+
+/** Switches one part of the dashboard on or off (lib/features.ts). */
+export async function setFeature(key: unknown, on: unknown): Promise<void> {
+  const profile = await ownerProfile();
+  const features = { ...profile.workout_settings.features, [z.enum(FEATURE_KEYS).parse(key)]: z.boolean().parse(on) };
+  await updateWorkoutSettings(profile.id, { features });
+  refresh();
+}
+
+/** Logs, or takes back, a lift done today or in the past week. */
+export async function setLiftDay(date: unknown, done: unknown): Promise<void> {
+  const profile = await ownerProfile();
+  const day = localDateSchema.parse(date);
+  const today = todayIn(profile.timezone);
+  if (day > today || day < addDays(today, -7)) throw new Error("That day can't be logged.");
+  const others = profile.workout_settings.lift_days.filter((d) => d !== day);
+  const lift_days = z.boolean().parse(done) ? [...others, day].sort() : others;
+  await updateWorkoutSettings(profile.id, { lift_days });
+  refresh();
 }
 
 /** The modal's settings row: FTP override and swim stage. */
